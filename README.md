@@ -1,7 +1,7 @@
 # machiuke
 
 **Keep your AI coding agents reachable.** machiuke runs and watches the
-*Remote Control* hosts of AI coding CLIs on your Linux (or macOS) machine, so
+*Remote Control* hosts of AI coding CLIs on Windows, macOS and Linux, so
 you can drive them from the vendors' own apps — on your phone, in a browser, or
 in their desktop app.
 
@@ -43,11 +43,16 @@ machiuke run           # foreground; Ctrl-C stops every host
 Run it as a user service so it starts at login and survives crashes:
 
 ```sh
-machiuke service install   # systemd user unit on Linux, LaunchAgent on macOS
-systemctl --user daemon-reload
-systemctl --user enable --now machiuke.service
-sudo loginctl enable-linger "$USER"   # servers without a desktop login
+machiuke service install
 ```
+
+It writes the service definition and prints the commands to enable it:
+
+| OS | Service | Enable with |
+|---|---|---|
+| Linux | systemd user unit | `systemctl --user enable --now machiuke.service` (+ `loginctl enable-linger` on servers) |
+| macOS | LaunchAgent | `launchctl bootstrap gui/$UID ~/Library/LaunchAgents/dev.machiuke.plist` |
+| Windows | Task Scheduler (at logon, hidden console) | `schtasks /Create /TN machiuke /XML <file> /F` |
 
 Then:
 
@@ -78,8 +83,10 @@ changes it.
 
 ## Files
 
-- Config: `$XDG_CONFIG_HOME/machiuke/config.yaml`
-- State and logs: `$XDG_STATE_HOME/machiuke/` (`state.json`, `logs/<name>.log`)
+| | Linux / macOS | Windows |
+|---|---|---|
+| Config | `~/.config/machiuke/config.yaml` (`$XDG_CONFIG_HOME`) | `%AppData%\machiuke\config.yaml` |
+| State, logs | `~/.local/state/machiuke/` (`$XDG_STATE_HOME`) | `%LocalAppData%\machiuke\` |
 
 ## Terms of use
 
@@ -96,7 +103,7 @@ Apache License 2.0
 
 ## 日本語
 
-machiuke は、AI コーディング CLI の **Remote Control（遠隔操作）の受け手**を、Linux／macOS
+machiuke は、AI コーディング CLI の **Remote Control（遠隔操作）の受け手**を、Windows／macOS／Linux
 の上で起動し、落ちたら立ち上げ直し、状態を見せる常駐ツールです。操作は各社の公式アプリ
 （claude.ai/code、Claude のスマホアプリ、Antigravity など）から行います。
 

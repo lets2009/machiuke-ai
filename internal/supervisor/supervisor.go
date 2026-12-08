@@ -10,10 +10,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sync"
-	"syscall"
 	"time"
 
 	"machiuke/internal/config"
+	"machiuke/internal/proc"
 	"machiuke/internal/state"
 )
 
@@ -130,15 +130,7 @@ func (s *Supervisor) logf(format string, a ...any) {
 
 // lockDir prevents two supervisors from running with the same state dir.
 func lockDir(dir string) (func(), error) {
-	f, err := os.OpenFile(filepath.Join(dir, "supervisor.lock"), os.O_CREATE|os.O_RDWR, 0o600)
-	if err != nil {
-		return nil, err
-	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		f.Close()
-		return nil, fmt.Errorf("another `machiuke run` is already running (lock %s)", f.Name())
-	}
-	return func() { _ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN); f.Close() }, nil
+	return proc.Lock(filepath.Join(dir, "supervisor.lock"))
 }
 
 // LogPath is where an instance's cleaned output goes.

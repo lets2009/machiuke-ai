@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -151,7 +152,7 @@ func claudeTrustedDirs() []string {
 	dirs := []string{}
 	for p, v := range cfg.Projects {
 		if v.HasTrustDialogAccepted {
-			dirs = append(dirs, filepath.Clean(p))
+			dirs = append(dirs, filepath.Clean(filepath.FromSlash(p)))
 		}
 	}
 	return dirs
@@ -163,9 +164,17 @@ func isTrusted(dir string, trusted []string) bool {
 	if real, err := filepath.EvalSymlinks(dir); err == nil {
 		candidates = append(candidates, filepath.Clean(real))
 	}
+	norm := func(p string) string {
+		if runtime.GOOS == "windows" {
+			return strings.ToLower(p)
+		}
+		return p
+	}
 	for _, d := range candidates {
+		d = norm(d)
 		for _, t := range trusted {
-			if d == t || strings.HasPrefix(d, t+string(filepath.Separator)) {
+			t = norm(t)
+			if d == t || strings.HasPrefix(d, strings.TrimSuffix(t, string(filepath.Separator))+string(filepath.Separator)) {
 				return true
 			}
 		}

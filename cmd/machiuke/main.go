@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/signal"
@@ -18,6 +19,7 @@ import (
 
 	"machiuke/internal/check"
 	"machiuke/internal/config"
+	"machiuke/internal/proc"
 	"machiuke/internal/service"
 	"machiuke/internal/state"
 	"machiuke/internal/supervisor"
@@ -33,7 +35,7 @@ Usage:
   machiuke run                  supervise all instances (foreground)
   machiuke status               show what the supervisor is doing
   machiuke logs <name>          print the last lines of an instance log
-  machiuke service install      write a systemd (Linux) / launchd (macOS) user service
+  machiuke service install      write a user service (systemd / launchd / Task Scheduler)
   machiuke version
 
 Common flags:
@@ -120,12 +122,25 @@ func cmdCheck(args []string) (int, error) {
 
 func cmdRun(args []string) error {
 	fs, cfgPath := flags("run", args)
+	logPath := fs.String("log", "", "also write the supervisor log to this file")
 	_ = fs.Parse(args)
 	cfg, err := config.Load(*cfgPath)
 	if err != nil {
 		return err
 	}
-	logger := log.New(os.Stderr, "machiuke ", log.LstdFlags)
+	var out io.Writer = os.Stderr
+	if *logPath != "" {
+		if err := os.MkdirAll(filepath.Dir(*logPath), 0o700); err != nil {
+			return err
+		}
+		f, err := os.OpenFile(*logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		out = io.MultiWriter(os.Stderr, f)
+	}
+	logger := log.New(out, "machiuke ", log.LstdFlags)
 	sup, err := supervisor.New(cfg, config.StateDir(), logger)
 	if err != nil {
 		return err
@@ -146,7 +161,7 @@ func cmdStatus(args []string) error {
 		}
 		return err
 	}
-	alive := f.SupervisorPID > 0 && syscall.Kill(f.SupervisorPID, 0) == nil
+	alive := proc.Alive(f.SupervisorPID)
 	if alive {
 		fmt.Printf("supervisor: running (pid %d, since %s)\n\n", f.SupervisorPID, f.StartedAt.Format("2006-01-02 15:04"))
 	} else {
@@ -214,7 +229,7 @@ func cmdService(args []string) error {
 	if err != nil {
 		return err
 	}
-	res, err := service.Install(exe, abs)
+	res, err := service.Install(exe, abs, config.StateDir())
 	if err != nil {
 		return err
 	}

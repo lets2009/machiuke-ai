@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -45,20 +46,34 @@ type Config struct {
 
 var nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
-// DefaultPath returns $XDG_CONFIG_HOME/machiuke/config.yaml (or ~/.config/...).
+// DefaultPath returns the config file path:
+// Linux/macOS $XDG_CONFIG_HOME/machiuke/config.yaml (default ~/.config),
+// Windows %AppData%\machiuke\config.yaml.
 func DefaultPath() string {
 	base := os.Getenv("XDG_CONFIG_HOME")
 	if base == "" {
-		base = filepath.Join(homeDir(), ".config")
+		if runtime.GOOS == "windows" {
+			base, _ = os.UserConfigDir()
+		}
+		if base == "" {
+			base = filepath.Join(homeDir(), ".config")
+		}
 	}
 	return filepath.Join(base, "machiuke", "config.yaml")
 }
 
-// StateDir returns $XDG_STATE_HOME/machiuke (or ~/.local/state/machiuke).
+// StateDir returns where state and logs go:
+// Linux/macOS $XDG_STATE_HOME/machiuke (default ~/.local/state),
+// Windows %LocalAppData%\machiuke.
 func StateDir() string {
 	base := os.Getenv("XDG_STATE_HOME")
 	if base == "" {
-		base = filepath.Join(homeDir(), ".local", "state")
+		if runtime.GOOS == "windows" {
+			base = os.Getenv("LOCALAPPDATA")
+		}
+		if base == "" {
+			base = filepath.Join(homeDir(), ".local", "state")
+		}
 	}
 	return filepath.Join(base, "machiuke")
 }
@@ -76,7 +91,7 @@ func ExpandHome(p string) string {
 	if p == "~" {
 		return homeDir()
 	}
-	if strings.HasPrefix(p, "~/") {
+	if strings.HasPrefix(p, "~/") || strings.HasPrefix(p, `~\`) {
 		return filepath.Join(homeDir(), p[2:])
 	}
 	return p
@@ -126,7 +141,7 @@ func (c *Config) normalize() error {
 			}
 			in.Dir = filepath.Clean(ExpandHome(in.Dir))
 			if !filepath.IsAbs(in.Dir) {
-				return fmt.Errorf("%s: dir must be absolute or start with ~/", in.Name)
+				return fmt.Errorf("%s: dir must be an absolute path or start with ~/", in.Name)
 			}
 			if in.Spawn == "" {
 				in.Spawn = "same-dir"
@@ -141,10 +156,14 @@ func (c *Config) normalize() error {
 			}
 			if !in.Disabled {
 				// Claude allows only one Remote Control host per folder.
-				if other, ok := dirs[in.Dir]; ok {
+				key := in.Dir
+				if runtime.GOOS == "windows" {
+					key = strings.ToLower(key)
+				}
+				if other, ok := dirs[key]; ok {
 					return fmt.Errorf("%s and %s use the same dir %s (one Remote Control host per folder)", other, in.Name, in.Dir)
 				}
-				dirs[in.Dir] = in.Name
+				dirs[key] = in.Name
 			}
 		case AgentAgy:
 			if in.Dir != "" || in.Capacity != 0 || in.PermissionMode != "" || len(in.ExtraArgs) > 0 || in.Spawn != "" {

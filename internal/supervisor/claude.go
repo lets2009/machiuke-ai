@@ -10,10 +10,10 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"machiuke/internal/config"
+	"machiuke/internal/proc"
 	"machiuke/internal/state"
 )
 
@@ -109,7 +109,7 @@ func (s *Supervisor) claudeOnce(ctx context.Context, in config.Instance) (fatal 
 	cmd := exec.Command(s.claudePath, ClaudeArgs(in)...)
 	cmd.Dir = in.Dir
 	cmd.Stdin = nil // /dev/null
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	proc.Setup(cmd)
 	pr, pw := io.Pipe()
 	cmd.Stdout = pw
 	cmd.Stderr = pw
@@ -145,7 +145,7 @@ func (s *Supervisor) claudeOnce(ctx context.Context, in config.Instance) (fatal 
 	select {
 	case err2 = <-waitErr:
 	case <-ctx.Done():
-		stopGroup(cmd.Process.Pid, waitErr)
+		proc.Stop(cmd.Process.Pid, waitErr)
 		err2 = ctx.Err()
 	}
 	<-scanDone
@@ -206,22 +206,4 @@ func (s *Supervisor) scanClaude(r io.Reader, logw io.Writer, in config.Instance)
 		})
 	}
 	return fatal
-}
-
-// stopGroup asks the process group to stop (SIGINT, like Ctrl-C), then kills it.
-func stopGroup(pid int, waitErr <-chan error) {
-	_ = syscall.Kill(-pid, syscall.SIGINT)
-	select {
-	case <-waitErr:
-		return
-	case <-time.After(10 * time.Second):
-	}
-	_ = syscall.Kill(-pid, syscall.SIGTERM)
-	select {
-	case <-waitErr:
-		return
-	case <-time.After(5 * time.Second):
-	}
-	_ = syscall.Kill(-pid, syscall.SIGKILL)
-	<-waitErr
 }
