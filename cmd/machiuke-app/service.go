@@ -1,0 +1,436 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/lets2009/machiuke-ai/internal/check"
+	"github.com/lets2009/machiuke-ai/internal/config"
+	"github.com/lets2009/machiuke-ai/internal/proc"
+	"github.com/lets2009/machiuke-ai/internal/state"
+	"github.com/lets2009/machiuke-ai/internal/supervisor"
+)
+
+// AppService is called from the window (frontend/app.js).
+type AppService struct {
+	app       *application.App
+	cfgPath   string
+	stateDir  string
+	logger    *log.Logger
+	onSummary func(string)
+
+	firstCall sync.Once
+	mu        sync.Mutex
+	cfg       *config.Config
+	mgr       *supervisor.Manager // nil when another supervisor holds the lock
+	readOnly  string              // why the app only watches
+	loadErr   string
+}
+
+func newAppService(cfgPath, stateDir string, logger *log.Logger) *AppService {
+	return &AppService{cfgPath: cfgPath, stateDir: stateDir, logger: logger, cfg: &config.Config{}}
+}
+
+// Instance is what the window shows and edits.
+type Instance struct {
+	Name           string `json:"name"`
+	Agent          string `json:"agent"`
+	Dir            string `json:"dir"`
+	Spawn          string `json:"spawn"`
+	Capacity       int    `json:"capacity"`
+	PermissionMode string `json:"permissionMode"`
+	LoginScoped    bool   `json:"loginScoped"`
+	Enabled        bool   `json:"enabled"`
+
+	Status     string `json:"status"`
+	Sessions   string `json:"sessions"`
+	Restarts   int    `json:"restarts"`
+	Uptime     string `json:"uptime"`
+	Hint       string `json:"hint"`
+	LastError  string `json:"lastError"`
+	SessionURL string `json:"sessionUrl"`
+	RetryIn    string `json:"retryIn"`
+}
+
+// Overview is the whole screen.
+type Overview struct {
+	Instances  []Instance `json:"instances"`
+	ReadOnly   string     `json:"readOnly"`
+	LoadError  string     `json:"loadError"`
+	ConfigPath string     `json:"configPath"`
+	Version    string     `json:"version"`
+	OS         string     `json:"os"`
+}
+
+func (s *AppService) startup() {
+	cfg, err := config.LoadForApp(s.cfgPath)
+	if err != nil {
+		s.loadErr = err.Error()
+		cfg = &config.Config{}
+	}
+	s.cfg = cfg
+	mgr, err := supervisor.NewManager(s.stateDir, s.logger)
+	if err != nil {
+		s.readOnly = err.Error()
+	} else {
+		s.mgr = mgr
+		mgr.SetConfig(cfg)
+		for _, in := range cfg.Instances {
+			if !in.Disabled {
+				_ = mgr.Start(in.Name)
+			}
+		}
+	}
+	go s.summaryLoop()
+}
+
+func (s *AppService) shutdown() {
+	s.mu.Lock()
+	mgr := s.mgr
+	s.mu.Unlock()
+	if mgr != nil {
+		mgr.Close()
+	}
+}
+
+func (s *AppService) summaryLoop() {
+	last := ""
+	for {
+		ov := s.Overview()
+		on, total, bad := 0, 0, 0
+		for _, in := range ov.Instances {
+			if !in.Enabled {
+				continue
+			}
+			total++
+			switch in.Status {
+			case state.Connected, state.Running:
+				on++
+			case state.Error:
+				bad++
+			}
+		}
+		text := tr(fmt.Sprintf("%d of %d standing by", on, total), fmt.Sprintf("%d / %d 台が待ち受け中", on, total))
+		if bad > 0 {
+			text += tr(fmt.Sprintf(" · %d need attention", bad), fmt.Sprintf("・%d 台が要対応", bad))
+		}
+		if text != last && s.onSummary != nil {
+			s.onSummary(text)
+			last = text
+		}
+		time.Sleep(3 * time.Second)
+	}
+}
+
+// Overview returns the configuration merged with live state.
+func (s *AppService) Overview() Overview {
+	s.firstCall.Do(func() { s.logger.Printf("window connected") })
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var snap state.File
+	if s.mgr != nil {
+		snap = s.mgr.Snapshot()
+	} else if f, err := state.Read(s.stateDir); err == nil {
+		snap = *f
+		if !proc.Alive(f.SupervisorPID) {
+			for _, in := range snap.Instances {
+				in.Status = "unknown"
+			}
+		}
+	}
+	ov := Overview{ReadOnly: s.readOnly, LoadError: s.loadErr, ConfigPath: s.cfgPath, Version: version, OS: goos()}
+	for _, c := range s.cfg.Instances {
+		in := Instance{
+			Name: c.Name, Agent: c.Agent, Dir: c.Dir, Spawn: c.Spawn, Capacity: c.Capacity,
+			PermissionMode: c.PermissionMode, LoginScoped: c.LoginScoped, Enabled: !c.Disabled,
+			Status: state.Stopped,
+		}
+		if c.Disabled {
+			in.Status = state.Disabled
+		}
+		if st := snap.Instances[c.Name]; st != nil && st.Status != "" {
+			in.Status = st.Status
+			if c.Disabled && st.Status == state.Stopped {
+				in.Status = state.Disabled
+			}
+			in.Sessions, in.Restarts = st.Capacity, st.Restarts
+			in.Hint, in.LastError, in.SessionURL = st.Hint, st.LastError, st.SessionURL
+			if st.PID > 0 && !st.StartedAt.IsZero() {
+				in.Uptime = since(st.StartedAt)
+			}
+			if !st.NextRetryAt.IsZero() && (st.Status == state.Error || st.Status == state.Backoff) {
+				if d := time.Until(st.NextRetryAt); d > 0 {
+					in.RetryIn = d.Round(time.Second).String()
+				}
+			}
+		}
+		ov.Instances = append(ov.Instances, in)
+	}
+	sort.SliceStable(ov.Instances, func(i, j int) bool { return ov.Instances[i].Name < ov.Instances[j].Name })
+	return ov
+}
+
+// PickFolder shows a folder chooser.
+func (s *AppService) PickFolder() (string, error) {
+	return s.app.Dialog.OpenFile().
+		CanChooseDirectories(true).
+		CanChooseFiles(false).
+		SetTitle(tr("Choose a project folder", "プロジェクトのフォルダを選ぶ")).
+		PromptForSingleSelection()
+}
+
+// SaveInstance adds (oldName == "") or updates an instance, then starts it
+// if it is enabled.
+func (s *AppService) SaveInstance(oldName string, in Instance) error {
+	if err := s.writable(); err != nil {
+		return err
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	c := config.Instance{
+		Name: in.Name, Agent: in.Agent, Disabled: !in.Enabled,
+	}
+	switch in.Agent {
+	case config.AgentClaude:
+		c.Dir, c.Spawn, c.Capacity, c.PermissionMode = in.Dir, in.Spawn, in.Capacity, in.PermissionMode
+	case config.AgentCopilot:
+		c.Dir = in.Dir
+	case config.AgentAgy:
+		c.LoginScoped = in.LoginScoped
+	}
+
+	s.mu.Lock()
+	next := *s.cfg
+	next.Instances = append([]config.Instance(nil), s.cfg.Instances...)
+	replaced := false
+	for i := range next.Instances {
+		if next.Instances[i].Name == oldName && oldName != "" {
+			c.ExtraArgs = next.Instances[i].ExtraArgs // not editable in the app
+			next.Instances[i] = c
+			replaced = true
+		}
+	}
+	if !replaced {
+		next.Instances = append(next.Instances, c)
+	}
+	if err := next.Validate(true); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	if err := config.Save(s.cfgPath, &next); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	s.cfg = &next
+	mgr := s.mgr
+	s.mu.Unlock()
+
+	if oldName != "" {
+		mgr.Stop(oldName)
+		if oldName != c.Name {
+			mgr.Forget(oldName)
+		}
+	}
+	mgr.SetConfig(&next)
+	if !c.Disabled {
+		return mgr.Start(c.Name)
+	}
+	return nil
+}
+
+// RemoveInstance stops and deletes an instance.
+func (s *AppService) RemoveInstance(name string) error {
+	if err := s.writable(); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	next := *s.cfg
+	next.Instances = nil
+	for _, in := range s.cfg.Instances {
+		if in.Name != name {
+			next.Instances = append(next.Instances, in)
+		}
+	}
+	if err := config.Save(s.cfgPath, &next); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	s.cfg = &next
+	mgr := s.mgr
+	s.mu.Unlock()
+	mgr.Forget(name)
+	mgr.SetConfig(&next)
+	return nil
+}
+
+// Start enables and starts an instance (remembered across restarts).
+func (s *AppService) Start(name string) error { return s.setEnabled(name, true) }
+
+// Stop stops an instance and keeps it stopped.
+func (s *AppService) Stop(name string) error { return s.setEnabled(name, false) }
+
+// StartAll starts every instance.
+func (s *AppService) StartAll() {
+	for _, in := range s.Overview().Instances {
+		_ = s.Start(in.Name)
+	}
+}
+
+// StopAll stops every instance.
+func (s *AppService) StopAll() {
+	for _, in := range s.Overview().Instances {
+		_ = s.Stop(in.Name)
+	}
+}
+
+func (s *AppService) setEnabled(name string, on bool) error {
+	if err := s.writable(); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	next := *s.cfg
+	next.Instances = append([]config.Instance(nil), s.cfg.Instances...)
+	found := false
+	for i := range next.Instances {
+		if next.Instances[i].Name == name {
+			next.Instances[i].Disabled = !on
+			found = true
+		}
+	}
+	if !found {
+		s.mu.Unlock()
+		return fmt.Errorf("unknown instance %q", name)
+	}
+	if err := next.Validate(true); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	if err := config.Save(s.cfgPath, &next); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	s.cfg = &next
+	mgr := s.mgr
+	s.mu.Unlock()
+	mgr.SetConfig(&next)
+	if on {
+		return mgr.Start(name)
+	}
+	mgr.Stop(name)
+	return nil
+}
+
+func (s *AppService) writable() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.mgr == nil {
+		return errors.New(tr(
+			"another machiuke (probably the command-line service) is running; stop it to manage hosts here",
+			"別の machiuke（コマンド版の常駐など）が動いています。止めるとここで操作できます"))
+	}
+	return nil
+}
+
+// Check runs the pre-flight checks.
+func (s *AppService) Check() []check.Item {
+	s.mu.Lock()
+	cfg := *s.cfg
+	s.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return check.Items(ctx, &cfg)
+}
+
+// Logs returns the last lines of an instance log.
+func (s *AppService) Logs(name string) string {
+	b, err := os.ReadFile(supervisor.LogPath(s.stateDir, name))
+	if err != nil {
+		return ""
+	}
+	lines := strings.Split(strings.TrimRight(string(b), "\n"), "\n")
+	if len(lines) > 200 {
+		lines = lines[len(lines)-200:]
+	}
+	return strings.Join(lines, "\n")
+}
+
+// Fix opens a terminal in the instance folder running the agent's CLI.
+func (s *AppService) Fix(name string) error {
+	s.mu.Lock()
+	var in *config.Instance
+	for i := range s.cfg.Instances {
+		if s.cfg.Instances[i].Name == name {
+			c := s.cfg.Instances[i]
+			in = &c
+		}
+	}
+	cfg := *s.cfg
+	s.mu.Unlock()
+	if in == nil {
+		return fmt.Errorf("unknown instance %q", name)
+	}
+	var configured string
+	switch in.Agent {
+	case config.AgentClaude:
+		configured = cfg.ClaudePath
+	case config.AgentCopilot:
+		configured = cfg.CopilotPath
+	case config.AgentAgy:
+		configured = cfg.AgyPath
+	}
+	bin, err := supervisor.ResolveBinary(configured, in.Agent)
+	if err != nil {
+		return err
+	}
+	dir := in.Dir
+	if dir == "" {
+		dir, _ = os.UserHomeDir()
+	}
+	return openTerminal(dir, bin)
+}
+
+// OpenURL opens a link in the default browser.
+func (s *AppService) OpenURL(url string) error {
+	if !strings.HasPrefix(url, "https://") {
+		return errors.New("only https links")
+	}
+	return s.app.Browser.OpenURL(url)
+}
+
+// Autostart reports whether the app starts at login.
+func (s *AppService) Autostart() bool {
+	st, err := s.app.Autostart.Status()
+	return err == nil && st.Enabled
+}
+
+// SetAutostart turns starting at login on or off.
+func (s *AppService) SetAutostart(on bool) error {
+	if on {
+		return s.app.Autostart.EnableWithOptions(application.AutostartOptions{
+			Arguments: []string{"--hidden"},
+		})
+	}
+	return s.app.Autostart.Disable()
+}
+
+func since(t time.Time) string {
+	d := time.Since(t)
+	switch {
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", int(d.Minutes()))
+	case d < 48*time.Hour:
+		return fmt.Sprintf("%dh", int(d.Hours()))
+	}
+	return fmt.Sprintf("%dd", int(d.Hours()/24))
+}
+
+func goos() string { return runtime.GOOS }

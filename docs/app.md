@@ -1,0 +1,43 @@
+# Desktop app
+
+[日本語](ja/app.md)
+
+## Install
+
+| OS | Package | How |
+|---|---|---|
+| macOS 13+ | `.dmg` (universal) | Open the dmg and drag **Machiuke AI** to Applications. The app is not notarized yet: the first time, right-click it and choose **Open**. |
+| Windows 10/11 | `.zip` | Unzip anywhere (for example `C:\Program Files\Machiuke AI` or your user folder) and run `MachiukeAI.exe`. SmartScreen may warn the first time: **More info → Run anyway**. |
+| Ubuntu 22.04+ / Debian 12+ | `.deb` | `sudo apt install ./machiuke-ai_<version>_amd64.deb`, then open **Machiuke AI** from the applications menu. |
+
+## Using it
+
+1. **Add folder** → choose the AI, the project folder and a name (the name is
+   what you will see in the vendor's app).
+2. The first time, press **Fix in terminal**: a terminal opens in that folder
+   running the AI's CLI. Sign in and trust the folder there
+   ([what each AI needs](agents.md)). Machiuke AI never does this for you.
+3. When the dot turns green (**Standing by**), open the vendor's app on your
+   phone or in a browser and pick the host.
+
+| Colour | Meaning |
+|---|---|
+| green | standing by / running |
+| yellow | starting, connecting or restarting soon |
+| red | needs your action — the card says what to do |
+| grey | stopped |
+
+- **Stop** keeps a host stopped, also after restarting the app; **Start**
+  turns it back on.
+- **Logs** shows the recent output of that host.
+- **Check setup** runs the same checks as `machiuke check`.
+- **Start at login** opens the app hidden in the tray when you log in.
+- Closing the window keeps the hosts running. Use **Quit** in the tray menu to
+  stop everything.
+
+## With the command-line version
+
+The app and the `machiuke` command share the same configuration file and
+state. Only one of them can run the hosts at a time: if `machiuke run` (for
+example as a service) is already running, the app shows its status read-only.
+Stop the service to manage hosts from the app.

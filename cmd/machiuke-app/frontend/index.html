@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machiuke AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">●</span> Machiuke AI</div>
+  <div id="summary" class="summary"></div>
+  <button id="add" class="primary" data-i18n="add">＋ Add folder</button>
+</header>
+
+<div id="banner" class="banner hidden"></div>
+
+<main>
+  <section id="list"></section>
+  <section id="empty" class="empty hidden">
+    <h2 data-i18n="emptyTitle">No folders yet</h2>
+    <p data-i18n="emptyText">Add a project folder and choose an AI. Machiuke AI keeps it ready so you can use it from your phone or browser.</p>
+    <button class="primary" id="add2" data-i18n="add">＋ Add folder</button>
+  </section>
+</main>
+
+<footer>
+  <label class="toggle"><input type="checkbox" id="autostart"> <span data-i18n="autostart">Start at login</span></label>
+  <button id="checkBtn" data-i18n="check">Check setup</button>
+  <span class="spacer"></span>
+  <span id="version" class="muted"></span>
+</footer>
+
+<dialog id="editor">
+  <form method="dialog" id="editForm">
+    <h2 id="editTitle"></h2>
+    <label><span data-i18n="agent">AI</span>
+      <select name="agent" id="agentSel">
+        <option value="claude">Claude Code</option>
+        <option value="copilot">GitHub Copilot CLI</option>
+        <option value="agy">Antigravity CLI (agy)</option>
+      </select>
+    </label>
+    <label class="for-dir"><span data-i18n="folder">Folder</span>
+      <div class="row"><input name="dir" id="dirInput" required><button type="button" id="pick" data-i18n="choose">Choose…</button></div>
+    </label>
+    <label><span data-i18n="name">Name (shown in the app)</span>
+      <input name="hostName" id="nameInput" required pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,63}">
+      <small data-i18n="nameRule">Letters, digits, . _ - only</small>
+    </label>
+    <details class="for-claude">
+      <summary data-i18n="advanced">Advanced</summary>
+      <label><span data-i18n="capacity">Max sessions (0 = default)</span><input type="number" name="capacity" min="0" max="64" value="0"></label>
+      <label><span data-i18n="spawn">New sessions</span>
+        <select name="spawn">
+          <option value="same-dir" data-i18n="spawnSame">In this folder</option>
+          <option value="worktree" data-i18n="spawnWorktree">In a new git worktree</option>
+          <option value="session" data-i18n="spawnSession">One session only</option>
+        </select>
+      </label>
+      <label><span data-i18n="perm">Permission mode</span>
+        <select name="permissionMode">
+          <option value="" data-i18n="permDefault">Claude's default</option>
+          <option value="default">default</option>
+          <option value="acceptEdits">acceptEdits</option>
+          <option value="auto">auto</option>
+          <option value="plan">plan</option>
+          <option value="dontAsk">dontAsk</option>
+          <option value="bypassPermissions">bypassPermissions</option>
+        </select>
+      </label>
+    </details>
+    <label class="for-agy toggle"><input type="checkbox" name="loginScoped"> <span data-i18n="loginScoped">Only while logged in</span></label>
+    <p id="agentNote" class="note"></p>
+    <p id="editError" class="error"></p>
+    <div class="actions">
+      <button type="button" id="cancelEdit" data-i18n="cancel">Cancel</button>
+      <button type="submit" class="primary" data-i18n="saveStart">Save and start</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="panel">
+  <h2 id="panelTitle"></h2>
+  <div id="panelBody"></div>
+  <div class="actions"><button id="closePanel" data-i18n="close">Close</button></div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

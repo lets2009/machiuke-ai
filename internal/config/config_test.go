@@ -51,3 +51,29 @@ func TestDisabledMayShareDir(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSaveAndLoadForApp(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "sub", "c.yaml")
+	c, err := LoadForApp(p)
+	if err != nil || len(c.Instances) != 0 {
+		t.Fatalf("missing file: %v %+v", err, c)
+	}
+	d := t.TempDir()
+	c.Instances = append(c.Instances, Instance{Name: "a", Agent: AgentClaude, Dir: d, Capacity: 2})
+	if err := c.Validate(false); err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(p, c); err != nil {
+		t.Fatal(err)
+	}
+	c2, err := Load(p)
+	if err != nil || c2.Instances[0].Capacity != 2 || c2.Instances[0].Spawn != "same-dir" {
+		t.Fatalf("reload: %v %+v", err, c2)
+	}
+	if err := os.WriteFile(p, []byte("instances: []\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadForApp(p); err != nil {
+		t.Fatalf("empty list should be fine for the app: %v", err)
+	}
+}

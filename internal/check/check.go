@@ -19,15 +19,41 @@ import (
 	"github.com/lets2009/machiuke-ai/internal/supervisor"
 )
 
+// Item is one line of the report.
+type Item struct {
+	Section string `json:"section"` // "Claude Code", "GitHub Copilot CLI", ...
+	Level   string `json:"level"`   // "ok", "ng", "note"
+	Text    string `json:"text"`
+}
+
 // Run prints a report and returns the number of problems found.
 func Run(ctx context.Context, cfg *config.Config, w io.Writer) int {
-	problems := 0
-	bad := func(format string, a ...any) {
-		problems++
-		fmt.Fprintf(w, "  NG  "+format+"\n", a...)
+	items := Items(ctx, cfg)
+	section, problems := "", 0
+	for _, it := range items {
+		if it.Section != section {
+			fmt.Fprintln(w, it.Section)
+			section = it.Section
+		}
+		mark := map[string]string{"ok": "OK", "ng": "NG", "note": "--"}[it.Level]
+		if it.Level == "ng" {
+			problems++
+		}
+		fmt.Fprintf(w, "  %s  %s\n", mark, it.Text)
 	}
-	ok := func(format string, a ...any) { fmt.Fprintf(w, "  OK  "+format+"\n", a...) }
-	note := func(format string, a ...any) { fmt.Fprintf(w, "  --  "+format+"\n", a...) }
+	return problems
+}
+
+// Items runs every check and returns the results.
+func Items(ctx context.Context, cfg *config.Config) []Item {
+	var items []Item
+	section := ""
+	add := func(level, format string, a ...any) {
+		items = append(items, Item{Section: section, Level: level, Text: fmt.Sprintf(format, a...)})
+	}
+	bad := func(format string, a ...any) { add("ng", format, a...) }
+	ok := func(format string, a ...any) { add("ok", format, a...) }
+	note := func(format string, a ...any) { add("note", format, a...) }
 
 	needClaude, needAgy, needCopilot := false, false, false
 	for _, in := range cfg.Instances {
@@ -40,7 +66,7 @@ func Run(ctx context.Context, cfg *config.Config, w io.Writer) int {
 	}
 
 	if needClaude {
-		fmt.Fprintln(w, "Claude Code")
+		section = "Claude Code"
 		bin, err := supervisor.ResolveBinary(cfg.ClaudePath, "claude")
 		if err != nil {
 			bad("%v", err)
@@ -68,12 +94,12 @@ func Run(ctx context.Context, cfg *config.Config, w io.Writer) int {
 	}
 
 	if needCopilot {
-		fmt.Fprintln(w, "GitHub Copilot CLI")
+		section = "GitHub Copilot CLI"
 		checkCopilot(ctx, cfg, ok, bad, note)
 	}
 
 	if needAgy {
-		fmt.Fprintln(w, "Antigravity CLI (agy)")
+		section = "Antigravity CLI (agy)"
 		bin, err := supervisor.ResolveBinary(cfg.AgyPath, "agy")
 		if err != nil {
 			bad("%v", err)
@@ -90,7 +116,7 @@ func Run(ctx context.Context, cfg *config.Config, w io.Writer) int {
 			}
 		}
 	}
-	return problems
+	return items
 }
 
 func version(ctx context.Context, bin string) string {

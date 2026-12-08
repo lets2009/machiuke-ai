@@ -16,9 +16,26 @@ binary, restarts it when it exits, and tells you what is wrong.
 
 Not affiliated with Anthropic, GitHub, Google or any other vendor.
 
-> **Status: early (v0.1).** Tested on macOS and Ubuntu 24.04 with Claude Code.
+> **Status: early (v0.2).** Tested on macOS and Ubuntu 24.04 with Claude Code.
 > Windows builds pass CI but have not been tried on a real machine yet.
+> The desktop app is new in v0.2.
 > Copilot CLI and agy support is experimental. Reports are welcome.
+
+## Desktop app
+
+Machiuke AI is a normal desktop app: install it, open it from your
+applications menu, add a project folder, pick the AI, and it keeps the host
+running. Closing the window keeps the hosts running in the tray / menu bar;
+quit from the tray menu to stop them.
+
+| OS | Download | Notes |
+|---|---|---|
+| macOS 13+ (Apple silicon and Intel) | `Machiuke-AI-<version>-macos-universal.dmg` | Not notarized yet: the first time, right-click the app → Open |
+| Windows 10/11 | `Machiuke-AI-<version>-windows-amd64.zip` | Unzip and run `MachiukeAI.exe` (uses the built-in WebView2) |
+| Ubuntu 22.04+ / Debian 12+ | `machiuke-ai_<version>_amd64.deb` (or arm64) | `sudo apt install ./machiuke-ai_*.deb` |
+
+The same packages also contain the `machiuke` command for servers and
+scripts. See [docs/app.md](docs/app.md).
 
 ## Supported agents
 
@@ -29,9 +46,9 @@ Not affiliated with Anthropic, GitHub, Google or any other vendor.
 | GitHub Copilot CLI | `copilot` in a pseudo-terminal with incoming connections on, restarted on exit | supported on macOS / Linux (experimental) |
 | Codex | — | not yet: phone control needs the ChatGPT desktop app, no CLI host mode is documented |
 
-## Install
+## Command-line version
 
-Download a binary from [Releases](https://github.com/lets2009/machiuke-ai/releases), or:
+For servers without a desktop. Download a binary from [Releases](https://github.com/lets2009/machiuke-ai/releases), or:
 
 ```sh
 go install github.com/lets2009/machiuke-ai/cmd/machiuke@latest
@@ -111,6 +128,7 @@ but never changes them:
 
 ## Documentation
 
+- [Desktop app](docs/app.md)
 - [Configuration reference](docs/configuration.md)
 - [Setting up each agent](docs/agents.md)
 - [Running as a service](docs/service.md)

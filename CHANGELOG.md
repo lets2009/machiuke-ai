@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+- **Desktop app (Machiuke AI)** for macOS, Windows and Linux: add folders,
+  pick the AI, start/stop, see status, problems and logs; tray / menu bar icon;
+  start at login; "Fix in terminal" opens the agent CLI for one-time setup.
+- Packages: macOS .dmg (universal), Windows .zip, Linux .deb and .tar.gz.
+- Supervisor can now start and stop hosts one by one (shared by the app and
+  `machiuke run`).
 - Japanese translations of all docs (`docs/ja/`).
 
 ## 0.1.1

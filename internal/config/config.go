@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -114,14 +115,56 @@ func Load(path string) (*Config, error) {
 	if err := dec.Decode(&c); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if err := c.normalize(); err != nil {
+	if err := c.normalize(false); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return &c, nil
 }
 
-func (c *Config) normalize() error {
-	if len(c.Instances) == 0 {
+// LoadForApp is Load for the desktop app: a missing file or an empty list
+// of instances is fine.
+func LoadForApp(path string) (*Config, error) {
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return &Config{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var c Config
+	dec := yaml.NewDecoder(strings.NewReader(string(b)))
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := c.normalize(true); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return &c, nil
+}
+
+// Validate checks and normalizes the configuration in place.
+func (c *Config) Validate(allowEmpty bool) error { return c.normalize(allowEmpty) }
+
+// Save writes the configuration atomically.
+func Save(path string, c *Config) error {
+	b, err := yaml.Marshal(c)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	header := "# machiuke configuration (also edited by the Machiuke AI app)\n"
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, append([]byte(header), b...), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+func (c *Config) normalize(allowEmpty bool) error {
+	if len(c.Instances) == 0 && !allowEmpty {
 		return errors.New("no instances defined")
 	}
 	names := map[string]bool{}

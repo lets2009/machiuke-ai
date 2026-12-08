@@ -17,9 +17,24 @@ machiuke はプロセスを見張るだけの道具です。
 
 Anthropic・GitHub・Google ほか、どの AI 提供元とも関係はありません。
 
-> **状況：初期版（v0.1）。** macOS と Ubuntu 24.04 で Claude Code を使って確認済みです。
+> **状況：初期版（v0.2）。デスクトップアプリは v0.2 からです。** macOS と Ubuntu 24.04 で Claude Code を使って確認済みです。
 > Windows 版は自動テストは通っていますが、実機ではまだ試していません。
 > Copilot CLI と agy への対応は試験的です。不具合の報告を歓迎します。
+
+## デスクトップアプリ
+
+Machiuke AI はふつうのデスクトップアプリです。インストールしてアプリ一覧から開き、
+プロジェクトのフォルダを追加して AI を選ぶと、待ち受けを続けます。
+窓を閉じても、トレイ（Mac はメニューバー）で待ち受けを続けます。止めるときはトレイのメニューから「終了」します。
+
+| OS | ダウンロードするもの | 補足 |
+|---|---|---|
+| macOS 13 以降（Apple シリコン・Intel） | `Machiuke-AI-<版>-macos-universal.dmg` | まだ公証していないので、初回は右クリック →「開く」 |
+| Windows 10・11 | `Machiuke-AI-<版>-windows-amd64.zip` | 展開して `MachiukeAI.exe` を開く（Windows 標準の WebView2 を使います） |
+| Ubuntu 22.04 以降・Debian 12 以降 | `machiuke-ai_<版>_amd64.deb`（arm64 もあり） | `sudo apt install ./machiuke-ai_*.deb` |
+
+どのパッケージにも、サーバーやスクリプト向けの `machiuke` コマンドが入っています。
+詳しくは [docs/ja/app.md](docs/ja/app.md) を見てください。
 
 ## 対応している AI
 
@@ -30,7 +45,9 @@ Anthropic・GitHub・Google ほか、どの AI 提供元とも関係はありま
 | Antigravity CLI（`agy`） | `agy remote-control` の常駐が止まっていたら起動する | 対応（試験的） |
 | Codex | — | 未対応。スマホからの操作には ChatGPT のデスクトップアプリが必要で、CLI だけで受け手になる方法が公開されていません |
 
-## 入れ方
+## コマンド版の入れ方
+
+画面のないサーバー向けです。
 
 [Releases](https://github.com/lets2009/machiuke-ai/releases) から OS に合った実行ファイルをダウンロードします。
 Go が入っていれば次でも入ります。
@@ -115,6 +132,7 @@ machiuke はこれらの設定を読んで知らせるだけで、書き換え�
 
 ## ドキュメント
 
+- [デスクトップアプリ](docs/ja/app.md)
 - [設定の一覧](docs/ja/configuration.md)
 - [AI ごとの準備](docs/ja/agents.md)
 - [常駐させる](docs/ja/service.md)

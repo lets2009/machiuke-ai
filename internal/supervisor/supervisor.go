@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/lets2009/machiuke-ai/internal/config"
@@ -24,7 +23,7 @@ const (
 	maxLogBytes  = 10 << 20
 )
 
-// Supervisor runs every enabled instance in its own goroutine.
+// Supervisor holds what the per-agent runners need.
 type Supervisor struct {
 	cfg         *config.Config
 	stateDir    string
@@ -35,38 +34,14 @@ type Supervisor struct {
 	logger      *log.Logger
 }
 
-// New prepares a supervisor. It resolves agent binaries up front so a
+// New prepares `machiuke run`. It resolves agent binaries up front so a
 // missing CLI is reported clearly instead of as a restart loop.
 func New(cfg *config.Config, stateDir string, logger *log.Logger) (*Supervisor, error) {
 	s := &Supervisor{cfg: cfg, stateDir: stateDir, logger: logger}
 	for _, in := range cfg.Instances {
-		if in.Disabled {
-			continue
-		}
-		switch in.Agent {
-		case config.AgentClaude:
-			if s.claudePath == "" {
-				p, err := ResolveBinary(cfg.ClaudePath, "claude")
-				if err != nil {
-					return nil, err
-				}
-				s.claudePath = p
-			}
-		case config.AgentCopilot:
-			if s.copilotPath == "" {
-				p, err := ResolveBinary(cfg.CopilotPath, "copilot")
-				if err != nil {
-					return nil, err
-				}
-				s.copilotPath = p
-			}
-		case config.AgentAgy:
-			if s.agyPath == "" {
-				p, err := ResolveBinary(cfg.AgyPath, "agy")
-				if err != nil {
-					return nil, err
-				}
-				s.agyPath = p
+		if !in.Disabled {
+			if err := s.resolve(in.Agent); err != nil {
+				return nil, err
 			}
 		}
 	}
@@ -89,46 +64,24 @@ func ResolveBinary(configured, name string) (string, error) {
 	return p, nil
 }
 
-// Run blocks until ctx is cancelled and all instances have stopped.
+// Run starts every enabled instance and blocks until ctx is cancelled and
+// all instances have stopped.
 func (s *Supervisor) Run(ctx context.Context) error {
-	if err := os.MkdirAll(filepath.Join(s.stateDir, "logs"), 0o700); err != nil {
-		return err
-	}
-	unlock, err := lockDir(s.stateDir)
+	m, err := NewManager(s.stateDir, s.logger)
 	if err != nil {
 		return err
 	}
-	defer unlock()
-
-	s.store = state.NewStore(s.stateDir)
-	var wg sync.WaitGroup
+	defer m.Close()
+	m.SetConfig(s.cfg)
 	for _, in := range s.cfg.Instances {
-		in := in
-		s.store.Update(in.Name, func(st *state.Instance) {
-			st.Agent, st.Dir = in.Agent, in.Dir
-			st.Status = state.Starting
-			if in.Disabled {
-				st.Status = state.Disabled
+		if !in.Disabled {
+			if err := m.Start(in.Name); err != nil {
+				s.logf("%s: %v", in.Name, err)
 			}
-		})
-		if in.Disabled {
-			continue
 		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			switch in.Agent {
-			case config.AgentClaude:
-				s.runClaude(ctx, in)
-			case config.AgentAgy:
-				s.runAgy(ctx, in)
-			case config.AgentCopilot:
-				s.loop(ctx, in, s.copilotOnce)
-			}
-		}()
-		s.logf("%s: supervising (%s)", in.Name, in.Agent)
 	}
-	wg.Wait()
+	<-ctx.Done()
+	m.StopAll()
 	s.logf("all instances stopped")
 	return nil
 }

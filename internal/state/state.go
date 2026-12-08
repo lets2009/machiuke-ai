@@ -110,6 +110,28 @@ func (s *Store) writeLocked() error {
 	return os.Rename(tmp, s.path)
 }
 
+// Remove drops an instance from the state.
+func (s *Store) Remove(name string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.f.Instances, name)
+	s.f.UpdatedAt = time.Now()
+	_ = s.writeLocked()
+}
+
+// Snapshot returns a deep copy of the current state.
+func (s *Store) Snapshot() File {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f := s.f
+	f.Instances = make(map[string]*Instance, len(s.f.Instances))
+	for k, v := range s.f.Instances {
+		c := *v
+		f.Instances[k] = &c
+	}
+	return f
+}
+
 // Read loads the state file written by a supervisor.
 func Read(dir string) (*File, error) {
 	b, err := os.ReadFile(Path(dir))

@@ -1,0 +1,129 @@
+// Machiuke AI desktop app: a window and a tray icon on top of the same
+// supervisor as the `machiuke` command.
+package main
+
+import (
+	"crypto/sha256"
+	"embed"
+	"log"
+	"os"
+	"runtime"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
+
+	"github.com/lets2009/machiuke-ai/internal/config"
+)
+
+//go:embed frontend
+var assets embed.FS
+
+var (
+	//go:embed icons/appicon.png
+	appIcon []byte
+	//go:embed icons/tray-template.png
+	trayTemplate []byte
+	//go:embed icons/tray-light.png
+	trayLight []byte
+	//go:embed icons/tray-dark.png
+	trayDark []byte
+)
+
+var version = "0.2.0-dev"
+
+func main() {
+	logger := log.New(os.Stderr, "machiuke-app ", log.LstdFlags)
+	fixPath()
+	svc := newAppService(config.DefaultPath(), config.StateDir(), logger)
+
+	var window *application.WebviewWindow
+	showWindow := func() {
+		if window != nil {
+			window.Show()
+			window.Restore()
+			window.Focus()
+		}
+	}
+
+	app := application.New(application.Options{
+		Name:        "Machiuke AI",
+		Description: "Keep AI coding agents' Remote Control hosts running",
+		Icon:        appIcon,
+		Services:    []application.Service{application.NewService(svc)},
+		Assets: application.AssetOptions{
+			Handler: application.BundledAssetFileServer(mustSub(assets, "frontend")),
+		},
+		Mac: application.MacOptions{
+			ActivationPolicy: application.ActivationPolicyRegular,
+		},
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID:      "dev.machiuke.app",
+			EncryptionKey: sha256.Sum256([]byte("dev.machiuke.app single instance")),
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+				showWindow()
+			},
+		},
+		OnShutdown: svc.shutdown,
+	})
+	svc.app = app
+
+	window = app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name:      "main",
+		Title:     "Machiuke AI",
+		Width:     860,
+		Height:    620,
+		MinWidth:  640,
+		MinHeight: 420,
+		URL:       "/",
+		Hidden:    startHidden(),
+	})
+	// Closing the window keeps the hosts running; quit from the tray menu.
+	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		window.Hide()
+		e.Cancel()
+	})
+	if runtime.GOOS == "darwin" {
+		app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) {
+			showWindow()
+		})
+	}
+
+	tray := app.SystemTray.New()
+	if runtime.GOOS == "darwin" {
+		tray.SetTemplateIcon(trayTemplate)
+	} else {
+		tray.SetIcon(trayLight)
+		tray.SetDarkModeIcon(trayDark)
+	}
+	tray.SetTooltip("Machiuke AI")
+	menu := app.NewMenu()
+	status := menu.Add("…").SetEnabled(false)
+	menu.AddSeparator()
+	menu.Add(tr("Open Machiuke AI", "Machiuke AI を開く")).OnClick(func(*application.Context) { showWindow() })
+	menu.Add(tr("Start all", "すべて開始")).OnClick(func(*application.Context) { svc.StartAll() })
+	menu.Add(tr("Stop all", "すべて停止")).OnClick(func(*application.Context) { svc.StopAll() })
+	menu.AddSeparator()
+	menu.Add(tr("Quit (stops all hosts)", "終了（待ち受けもすべて止める）")).OnClick(func(*application.Context) { app.Quit() })
+	tray.SetMenu(menu)
+	tray.OnClick(func() { tray.OpenMenu() })
+	svc.onSummary = func(text string) {
+		status.SetLabel(text)
+		menu.Update()
+		tray.SetTooltip("Machiuke AI — " + text)
+	}
+
+	svc.startup()
+	if err := app.Run(); err != nil {
+		logger.Fatal(err)
+	}
+}
+
+// startHidden keeps the window hidden when the app was launched at login.
+func startHidden() bool {
+	for _, a := range os.Args[1:] {
+		if a == "--hidden" {
+			return true
+		}
+	}
+	return false
+}
