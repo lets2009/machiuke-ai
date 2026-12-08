@@ -21,14 +21,14 @@ func TestSampleIsValid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Instances[0].Spawn != "same-dir" || !strings.HasSuffix(c.Instances[0].Dir, "projects/example") {
+	if c.Instances[0].Spawn != "same-dir" || !strings.HasSuffix(c.Instances[0].Dir, filepath.FromSlash("projects/example")) {
 		t.Fatalf("unexpected %+v", c.Instances[0])
 	}
 }
 
 func TestRejects(t *testing.T) {
 	cases := map[string]string{
-		"same dir":      "instances:\n- {name: a, agent: claude, dir: /x}\n- {name: b, agent: claude, dir: /x/}\n",
+		"same dir":      "instances:\n- {name: a, agent: claude, dir: ~/x}\n- {name: b, agent: claude, dir: ~/x/}\n",
 		"dup name":      "instances:\n- {name: a, agent: claude, dir: /x}\n- {name: a, agent: claude, dir: /y}\n",
 		"bad agent":     "instances:\n- {name: a, agent: foo}\n",
 		"relative dir":  "instances:\n- {name: a, agent: claude, dir: rel}\n",
@@ -46,7 +46,8 @@ func TestRejects(t *testing.T) {
 }
 
 func TestDisabledMayShareDir(t *testing.T) {
-	if _, err := load(t, "instances:\n- {name: a, agent: claude, dir: /x}\n- {name: b, agent: claude, dir: /x, disabled: true}\n"); err != nil {
+	d := strings.ReplaceAll(t.TempDir(), `\`, `/`)
+	if _, err := load(t, "instances:\n- {name: a, agent: claude, dir: '"+d+"'}\n- {name: b, agent: claude, dir: '"+d+"', disabled: true}\n"); err != nil {
 		t.Fatal(err)
 	}
 }
