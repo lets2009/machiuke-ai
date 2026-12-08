@@ -3,7 +3,7 @@
 # Output goes to dist/. Used by CI; also works locally.
 #   macOS:   Machiuke-AI-<ver>-macos-universal.dmg (unsigned)
 #   Linux:   machiuke-ai_<ver>_<arch>.deb and Machiuke-AI-<ver>-linux-<arch>.tar.gz
-#   Windows: Machiuke-AI-<ver>-windows-<arch>.zip (run from Git Bash / MSYS)
+#   Windows: Machiuke-AI-<ver>-windows-<arch>-setup.exe and .zip (run from Git Bash / MSYS)
 set -eu
 VERSION="${VERSION:-0.2.0-dev}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -98,7 +98,14 @@ MINGW*|MSYS*|CYGWIN*|Windows_NT)
   rm -f cmd/machiuke-app/rsrc_windows_*.syso
   CGO_ENABLED=0 go build -trimpath -ldflags "$LDFLAGS" -o "$WORK/machiuke.exe" ./cmd/machiuke
   (cd "$WORK" && 7z a -tzip "$DIST/Machiuke-AI-$VERSION-windows-$ARCH.zip" MachiukeAI.exe machiuke.exe >/dev/null)
-  echo "built windows zip"
+  MAKENSIS="$(command -v makensis || true)"
+  [ -n "$MAKENSIS" ] || for p in "/c/Program Files (x86)/NSIS/makensis.exe" "/c/Program Files/NSIS/makensis.exe"; do [ -x "$p" ] && MAKENSIS="$p"; done
+  if [ -z "$MAKENSIS" ]; then choco install nsis -y --no-progress >/dev/null; MAKENSIS="/c/Program Files (x86)/NSIS/makensis.exe"; fi
+  WIN() { cygpath -w "$1"; }
+  "$MAKENSIS" -V2 -DVERSION="$VERSION" -DARCH="$ARCH" -DSRC="$(WIN "$WORK")" \
+    -DOUT="$(WIN "$DIST/Machiuke-AI-$VERSION-windows-$ARCH-setup.exe")" \
+    -DICON="$(WIN "$ROOT/build/icon/appicon.ico")" "$(WIN "$ROOT/build/windows/installer.nsi")"
+  echo "built windows zip and installer"
   ;;
 *) echo "unsupported OS $OS" >&2; exit 1 ;;
 esac

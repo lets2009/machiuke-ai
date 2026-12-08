@@ -7,7 +7,7 @@
 | OS | パッケージ | 手順 |
 |---|---|---|
 | macOS 13 以降 | `.dmg`（Apple シリコン・Intel 共通） | dmg を開いて **Machiuke AI** をアプリケーションにドラッグします。まだ公証していないので、初回は右クリック →「開く」で開きます。 |
-| Windows 10・11 | `.zip` | 好きな場所（`C:\Program Files\Machiuke AI` や自分のフォルダ）に展開し、`MachiukeAI.exe` を開きます。初回に SmartScreen の警告が出たら「詳細情報」→「実行」。 |
+| Windows 10・11 | `-setup.exe` | インストーラーを実行します（自分のユーザーだけに入れるので管理者の許可は不要。スタートメニューに登録され、「設定 → アプリ」から外せます）。初回に SmartScreen の警告が出たら「詳細情報」→「実行」。展開するだけの `.zip` もあります。 |
 | Ubuntu 22.04 以降・Debian 12 以降 | `.deb` | `sudo apt install ./machiuke-ai_<版>_amd64.deb` を実行し、アプリ一覧から **Machiuke AI** を開きます。 |
 
 ## 使い方

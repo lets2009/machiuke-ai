@@ -30,7 +30,7 @@ Machiuke AI はふつうのデスクトップアプリです。インストー�
 | OS | ダウンロードするもの | 補足 |
 |---|---|---|
 | macOS 13 以降（Apple シリコン・Intel） | `Machiuke-AI-<版>-macos-universal.dmg` | まだ公証していないので、初回は右クリック →「開く」 |
-| Windows 10・11 | `Machiuke-AI-<版>-windows-amd64.zip` | 展開して `MachiukeAI.exe` を開く（Windows 標準の WebView2 を使います） |
+| Windows 10・11 | `Machiuke-AI-<版>-windows-amd64-setup.exe` | インストーラー。管理者の許可は不要（展開するだけの `.zip` もあります） |
 | Ubuntu 22.04 以降・Debian 12 以降 | `machiuke-ai_<版>_amd64.deb`（arm64 もあり） | `sudo apt install ./machiuke-ai_*.deb` |
 
 どのパッケージにも、サーバーやスクリプト向けの `machiuke` コマンドが入っています。

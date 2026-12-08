@@ -31,7 +31,7 @@ quit from the tray menu to stop them.
 | OS | Download | Notes |
 |---|---|---|
 | macOS 13+ (Apple silicon and Intel) | `Machiuke-AI-<version>-macos-universal.dmg` | Not notarized yet: the first time, right-click the app → Open |
-| Windows 10/11 | `Machiuke-AI-<version>-windows-amd64.zip` | Unzip and run `MachiukeAI.exe` (uses the built-in WebView2) |
+| Windows 10/11 | `Machiuke-AI-<version>-windows-amd64-setup.exe` | Installer, no administrator rights needed (a portable `.zip` is also provided) |
 | Ubuntu 22.04+ / Debian 12+ | `machiuke-ai_<version>_amd64.deb` (or arm64) | `sudo apt install ./machiuke-ai_*.deb` |
 
 The same packages also contain the `machiuke` command for servers and

@@ -7,7 +7,7 @@
 | OS | Package | How |
 |---|---|---|
 | macOS 13+ | `.dmg` (universal) | Open the dmg and drag **Machiuke AI** to Applications. The app is not notarized yet: the first time, right-click it and choose **Open**. |
-| Windows 10/11 | `.zip` | Unzip anywhere (for example `C:\Program Files\Machiuke AI` or your user folder) and run `MachiukeAI.exe`. SmartScreen may warn the first time: **More info → Run anyway**. |
+| Windows 10/11 | `-setup.exe` | Run the installer (installs for your user only, no administrator rights; adds a Start menu entry and an uninstaller in Settings → Apps). SmartScreen may warn the first time: **More info → Run anyway**. A portable `.zip` is also available. |
 | Ubuntu 22.04+ / Debian 12+ | `.deb` | `sudo apt install ./machiuke-ai_<version>_amd64.deb`, then open **Machiuke AI** from the applications menu. |
 
 ## Using it
