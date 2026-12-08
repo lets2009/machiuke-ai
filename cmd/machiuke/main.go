@@ -1,4 +1,4 @@
-// machiuke keeps AI coding agents' Remote Control hosts running on your
+// Machiuke AI (command: machiuke) keeps AI coding agents' Remote Control hosts running on your
 // machine, so you can drive them from the vendors' own apps.
 package main
 
@@ -27,7 +27,7 @@ import (
 
 var version = "0.1.0-dev"
 
-const usage = `machiuke - keep Remote Control hosts running
+const usage = `Machiuke AI (machiuke) - keep Remote Control hosts running
 
 Usage:
   machiuke init                 write a sample config
@@ -64,7 +64,7 @@ func main() {
 	case "service":
 		err = cmdService(args)
 	case "version", "--version", "-v":
-		fmt.Println("machiuke", version)
+		fmt.Println("Machiuke AI (machiuke)", version)
 	case "help", "--help", "-h":
 		fmt.Printf(usage, config.DefaultPath())
 	default:

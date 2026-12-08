@@ -54,7 +54,7 @@ func installSystemd(exe, configPath, pathEnv string) (*Result, error) {
 		return nil, err
 	}
 	unit := fmt.Sprintf(`[Unit]
-Description=machiuke - keep Remote Control hosts running
+Description=Machiuke AI - keep Remote Control hosts running
 After=network-online.target
 Wants=network-online.target
 
@@ -141,7 +141,7 @@ func installTaskScheduler(exe, configPath, stateDir string) (*Result, error) {
 		exe, configPath, filepath.Join(stateDir, "machiuke.log"))
 	xml := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>machiuke - keep Remote Control hosts running</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Machiuke AI - keep Remote Control hosts running</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>%s</UserId></LogonTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>%s</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings>

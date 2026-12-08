@@ -1,11 +1,11 @@
-# machiuke
+# Machiuke AI
 
-**Keep your AI coding agents reachable.** machiuke runs and watches the
+**Keep your AI coding agents reachable.** Machiuke AI (`machiuke`) runs and watches the
 *Remote Control* hosts of AI coding CLIs on Windows, macOS and Linux, so
 you can drive them from the vendors' own apps — on your phone, in a browser, or
 in their desktop app.
 
-> *machiuke* (待ち受け) is Japanese for "standing by to receive".
+> *Machiuke* (待ち受け) is Japanese for "standing by to receive".
 
 machiuke is a process supervisor. It does **not** talk to any AI service, does
 **not** handle your login, tokens or traffic, and does **not** modify the agent
@@ -28,8 +28,10 @@ Not affiliated with Anthropic, Google or any other vendor.
 Download a binary from Releases, or build it:
 
 ```sh
-go build -o machiuke ./cmd/machiuke
+go build -o machiuke ./cmd/machiuke    # or ./build.sh for every OS
 ```
+
+The command is `machiuke`.
 
 ## Quick start
 
@@ -112,7 +114,7 @@ Apache License 2.0
 
 ## 日本語
 
-machiuke は、AI コーディング CLI の **Remote Control（遠隔操作）の受け手**を、Windows／macOS／Linux
+Machiuke AI（コマンド名 `machiuke`）は、AI コーディング CLI の **Remote Control（遠隔操作）の受け手**を、Windows／macOS／Linux
 の上で起動し、落ちたら立ち上げ直し、状態を見せる常駐ツールです。操作は各社の公式アプリ
 （claude.ai/code、Claude のスマホアプリ、Antigravity など）から行います。
 
