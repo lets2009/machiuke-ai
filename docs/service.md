@@ -1,5 +1,7 @@
 # Running as a service
 
+[日本語](ja/service.md)
+
 `machiuke run` works in the foreground (Ctrl-C stops every host). To start it
 at login and restart it after a crash, install a per-user service:
 

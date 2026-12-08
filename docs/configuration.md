@@ -1,5 +1,7 @@
 # Configuration reference
 
+[日本語](ja/configuration.md)
+
 `machiuke` reads one YAML file. Create a sample with `machiuke init`.
 
 | OS | Default path |

@@ -1,5 +1,7 @@
 # Setting up each agent
 
+[日本語](ja/agents.md)
+
 machiuke only starts the official CLIs. Do this one-time setup yourself, in a
 normal terminal, as the same OS user that will run machiuke. Then run
 `machiuke check`.

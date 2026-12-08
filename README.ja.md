@@ -1,6 +1,6 @@
 # Machiuke AI
 
-[English](README.md) · [ドキュメント（英語）](docs/) · [ダウンロード](https://github.com/lets2009/machiuke-ai/releases)
+[English](README.md) · [ドキュメント](docs/ja/) · [ダウンロード](https://github.com/lets2009/machiuke-ai/releases)
 
 **AI コーディングエージェントを、いつでもスマホから使える状態に。**
 Machiuke AI（コマンド名 `machiuke`）は、AI コーディング CLI の **Remote Control（遠隔操作）の受け手**を
@@ -54,7 +54,7 @@ machiuke run           # 前面で動かす。Ctrl-C で全部止まる
 machiuke service install
 ```
 
-書き出すだけで、有効にはしません。表示されたコマンドで有効にします。
+書き出すだけで、有効にはしません。表示されたコマンドで有効にします（止め方・外し方は [docs/ja/service.md](docs/ja/service.md)）。
 
 | OS | 仕組み | 有効にするコマンド |
 |---|---|---|
@@ -89,7 +89,7 @@ instances:
     login_scoped: true         # agy remote-control start --session
 ```
 
-全項目は [docs/configuration.md](docs/configuration.md)（英語）にあります。
+全項目は [docs/ja/configuration.md](docs/ja/configuration.md) にあります。
 
 ## 最初に一度だけ、各 CLI でやること
 
@@ -99,7 +99,7 @@ machiuke はこれらの設定を読んで知らせるだけで、書き換え�
 - **Copilot CLI**：`copilot login` でログインする。フォルダで `copilot` を開いて「Yes, and remember this folder」を選ぶ。`/environments` → Incoming connections で「Accept remote connections」と「Allow creating new sessions」を On にする。GitHub のアカウントや組織で遠隔操作が許可されている必要があります。
 - **agy**：ログインし、一度手で `agy remote-control start` を実行して、必要な操作がないかを確かめる。
 
-詳しくは [docs/agents.md](docs/agents.md)（英語）を見てください。
+詳しくは [docs/ja/agents.md](docs/ja/agents.md) を見てください。
 
 ## ファイルの場所
 
@@ -111,7 +111,15 @@ machiuke はこれらの設定を読んで知らせるだけで、書き換え�
 ## うまく動かないとき
 
 まず `machiuke check`、`machiuke status`、`machiuke logs <名前>` の結果を見てください。
-よくある原因と直し方は [docs/troubleshooting.md](docs/troubleshooting.md)（英語）にまとめています。
+よくある原因と直し方は [docs/ja/troubleshooting.md](docs/ja/troubleshooting.md) にまとめています。
+
+## ドキュメント
+
+- [設定の一覧](docs/ja/configuration.md)
+- [AI ごとの準備](docs/ja/agents.md)
+- [常駐させる](docs/ja/service.md)
+- [うまく動かないとき](docs/ja/troubleshooting.md)
+- 英語のみ：[変更履歴](CHANGELOG.md)・[セキュリティ](SECURITY.md)・[開発に参加する](CONTRIBUTING.md)
 
 ## 利用規約について
 

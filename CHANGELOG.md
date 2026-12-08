@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Japanese translations of all docs (`docs/ja/`).
+
 ## 0.1.1
 
 - Documentation: configuration reference, per-agent setup, services,
