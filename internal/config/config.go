@@ -1,0 +1,183 @@
+// Package config loads machiuke's YAML configuration.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Agent kinds supported by machiuke.
+const (
+	AgentClaude = "claude" // Claude Code: `claude remote-control`
+	AgentAgy    = "agy"    // Antigravity CLI: `agy remote-control` daemon
+)
+
+// Instance is one Remote Control host that machiuke keeps alive.
+type Instance struct {
+	Name     string `yaml:"name"`
+	Agent    string `yaml:"agent"`
+	Disabled bool   `yaml:"disabled,omitempty"`
+
+	// claude only
+	Dir            string   `yaml:"dir,omitempty"`
+	Spawn          string   `yaml:"spawn,omitempty"`           // same-dir | worktree | session
+	Capacity       int      `yaml:"capacity,omitempty"`        // max concurrent sessions
+	PermissionMode string   `yaml:"permission_mode,omitempty"` // passed through as-is
+	ExtraArgs      []string `yaml:"extra_args,omitempty"`
+
+	// agy only
+	LoginScoped bool `yaml:"login_scoped,omitempty"` // `agy remote-control start --session`
+}
+
+// Config is the whole configuration file.
+type Config struct {
+	// Optional absolute paths; looked up in PATH when empty.
+	ClaudePath string     `yaml:"claude_path,omitempty"`
+	AgyPath    string     `yaml:"agy_path,omitempty"`
+	Instances  []Instance `yaml:"instances"`
+}
+
+var nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+
+// DefaultPath returns $XDG_CONFIG_HOME/machiuke/config.yaml (or ~/.config/...).
+func DefaultPath() string {
+	base := os.Getenv("XDG_CONFIG_HOME")
+	if base == "" {
+		base = filepath.Join(homeDir(), ".config")
+	}
+	return filepath.Join(base, "machiuke", "config.yaml")
+}
+
+// StateDir returns $XDG_STATE_HOME/machiuke (or ~/.local/state/machiuke).
+func StateDir() string {
+	base := os.Getenv("XDG_STATE_HOME")
+	if base == "" {
+		base = filepath.Join(homeDir(), ".local", "state")
+	}
+	return filepath.Join(base, "machiuke")
+}
+
+func homeDir() string {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return "."
+	}
+	return h
+}
+
+// ExpandHome expands a leading "~/".
+func ExpandHome(p string) string {
+	if p == "~" {
+		return homeDir()
+	}
+	if strings.HasPrefix(p, "~/") {
+		return filepath.Join(homeDir(), p[2:])
+	}
+	return p
+}
+
+// Load reads and validates the config file.
+func Load(path string) (*Config, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("config not found: %s (create one with `machiuke init`)", path)
+		}
+		return nil, err
+	}
+	var c Config
+	dec := yaml.NewDecoder(strings.NewReader(string(b)))
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := c.normalize(); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return &c, nil
+}
+
+func (c *Config) normalize() error {
+	if len(c.Instances) == 0 {
+		return errors.New("no instances defined")
+	}
+	names := map[string]bool{}
+	dirs := map[string]string{}
+	agyCount := 0
+	for i := range c.Instances {
+		in := &c.Instances[i]
+		if !nameRe.MatchString(in.Name) {
+			return fmt.Errorf("instance %d: invalid name %q (letters, digits, . _ -)", i+1, in.Name)
+		}
+		if names[in.Name] {
+			return fmt.Errorf("duplicate instance name %q", in.Name)
+		}
+		names[in.Name] = true
+		switch in.Agent {
+		case AgentClaude:
+			if in.Dir == "" {
+				return fmt.Errorf("%s: dir is required for claude", in.Name)
+			}
+			in.Dir = filepath.Clean(ExpandHome(in.Dir))
+			if !filepath.IsAbs(in.Dir) {
+				return fmt.Errorf("%s: dir must be absolute or start with ~/", in.Name)
+			}
+			if in.Spawn == "" {
+				in.Spawn = "same-dir"
+			}
+			switch in.Spawn {
+			case "same-dir", "worktree", "session":
+			default:
+				return fmt.Errorf("%s: spawn must be same-dir, worktree or session", in.Name)
+			}
+			if in.Capacity < 0 {
+				return fmt.Errorf("%s: capacity must be >= 0", in.Name)
+			}
+			if !in.Disabled {
+				// Claude allows only one Remote Control host per folder.
+				if other, ok := dirs[in.Dir]; ok {
+					return fmt.Errorf("%s and %s use the same dir %s (one Remote Control host per folder)", other, in.Name, in.Dir)
+				}
+				dirs[in.Dir] = in.Name
+			}
+		case AgentAgy:
+			if in.Dir != "" || in.Capacity != 0 || in.PermissionMode != "" || len(in.ExtraArgs) > 0 || in.Spawn != "" {
+				return fmt.Errorf("%s: agy instances take only name, login_scoped and disabled", in.Name)
+			}
+			if !in.Disabled {
+				agyCount++
+			}
+		default:
+			return fmt.Errorf("%s: unknown agent %q (claude or agy)", in.Name, in.Agent)
+		}
+	}
+	if agyCount > 1 {
+		return errors.New("only one agy instance is supported (agy runs one daemon per machine)")
+	}
+	return nil
+}
+
+// Sample is written by `machiuke init`.
+const Sample = `# machiuke configuration
+# Each instance is one Remote Control host kept alive by ` + "`machiuke run`" + `.
+# You operate the sessions from the vendor's own apps (claude.ai/code, the Claude
+# mobile app, Antigravity). machiuke never touches your login or tokens.
+
+instances:
+  - name: my-laptop            # shown in claude.ai/code
+    agent: claude
+    dir: ~/projects/example    # run ` + "`claude`" + ` here once and accept the trust dialog
+    spawn: same-dir            # same-dir | worktree | session
+    capacity: 4                # max concurrent sessions (omit for Claude's default)
+    # permission_mode: default # acceptEdits | auto | bypassPermissions | default | dontAsk | plan
+
+  # - name: my-laptop-agy
+  #   agent: agy
+  #   login_scoped: true       # stop at logout instead of starting at boot
+`
