@@ -69,7 +69,7 @@ const HINTS_JA = [
   [/^remote-control daemon: (.+) \(machiuke run will start it\)$/, "遠隔操作の常駐：$1（Machiuke AI が起動します）"],
   [/^`(\w+)` not found in PATH.*/, "$1 が見つかりません。インストールしてください"],
   [/run `claude` once in (.+) and accept the workspace trust dialog/, "$1 で一度 Claude Code を開き、フォルダを信頼してください（「ターミナルで直す」）"],
-  [/sign in to Claude Code/, "Claude Code にログインしてください（「ターミナルで直す」で /login）"],
+  [/sign in to Claude Code.*/, "Claude Code にログインしていません。「ターミナルで直す」を押し、開いた窓で /login してください"],
   [/another Remote Control host is already registered for this folder/, "このフォルダには別の待ち受けがすでに登録されています"],
   [/run `copilot` once in (.+) and choose "Yes, and remember this folder"/, "$1 で一度 copilot を開き、「Yes, and remember this folder」を選んでください"],
   [/remote control is turned off for this GitHub account or organization.*/, "この GitHub アカウント（または組織）では遠隔操作が無効です。github.com の Copilot の設定を確かめてください"],
@@ -105,6 +105,9 @@ function render() {
   $("empty").classList.toggle("hidden", items.length > 0);
   const on = items.filter(i => i.enabled && (i.status === "connected" || i.status === "running")).length;
   const total = items.filter(i => i.enabled).length;
+  const anyBad = items.some(i => i.enabled && i.status === "error");
+  const anyWait = items.some(i => i.enabled && !["connected", "running", "error"].includes(i.status));
+  $("logo").className = "logo " + (!total ? "" : anyBad ? "bad" : anyWait || on < total ? "warn" : "ok");
   $("summary").textContent = items.length ? (JA ? `${total} 台中 ${on} 台が待ち受け中` : `${on} of ${total} standing by`) : "";
   const ro = !!ov.readOnly;
   list.innerHTML = items.map(i => {

@@ -12,7 +12,7 @@ body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Hiragino
 header, footer { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: var(--card); border-bottom: 1px solid var(--line); }
 footer { border-top: 1px solid var(--line); border-bottom: 0; }
 .brand { font-weight: 700; font-size: 16px; }
-.logo { color: var(--ok); }
+.logo { color: var(--idle); } .logo.ok { color: var(--ok); } .logo.warn { color: var(--warn); } .logo.bad { color: var(--bad); }
 .summary { flex: 1; color: var(--muted); }
 .spacer { flex: 1; }
 .muted { color: var(--muted); font-size: 12px; }

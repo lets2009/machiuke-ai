@@ -29,8 +29,9 @@ func fatalHint(line, dir string) string {
 	switch {
 	case strings.Contains(l, "not trusted"):
 		return fmt.Sprintf("run `claude` once in %s and accept the workspace trust dialog", dir)
-	case strings.Contains(l, "not logged in"), strings.Contains(l, "please log in"),
-		strings.Contains(l, "/login"), strings.Contains(l, "authentication"):
+	case strings.Contains(l, "logged in"), strings.Contains(l, "log in"),
+		strings.Contains(l, "/login"), strings.Contains(l, "authentication"),
+		strings.Contains(l, "sign in"), strings.Contains(l, "signed in"):
 		return "sign in to Claude Code: run `claude` and use /login (machiuke never handles your login)"
 	case strings.Contains(l, "folder_taken"), strings.Contains(l, "already"):
 		return "another Remote Control host is already registered for this folder"

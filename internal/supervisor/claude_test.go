@@ -43,3 +43,16 @@ func TestScanClaudeUntrusted(t *testing.T) {
 		t.Fatal("expected fatal")
 	}
 }
+
+func TestScanClaudeNotLoggedIn(t *testing.T) {
+	s := &Supervisor{store: state.NewStore(t.TempDir())}
+	var log bytes.Buffer
+	if !s.scanClaude(strings.NewReader("Error: You must be logged in to use Remote Control.\n"), &log, config.Instance{Name: "m", Dir: "/d"}) {
+		t.Fatal("expected fatal")
+	}
+	s.store.Update("m", func(in *state.Instance) {
+		if !strings.Contains(in.Hint, "sign in to Claude Code") {
+			t.Fatalf("hint %q", in.Hint)
+		}
+	})
+}
