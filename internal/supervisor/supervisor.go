@@ -26,12 +26,13 @@ const (
 
 // Supervisor runs every enabled instance in its own goroutine.
 type Supervisor struct {
-	cfg        *config.Config
-	stateDir   string
-	store      *state.Store
-	claudePath string
-	agyPath    string
-	logger     *log.Logger
+	cfg         *config.Config
+	stateDir    string
+	store       *state.Store
+	claudePath  string
+	agyPath     string
+	copilotPath string
+	logger      *log.Logger
 }
 
 // New prepares a supervisor. It resolves agent binaries up front so a
@@ -50,6 +51,14 @@ func New(cfg *config.Config, stateDir string, logger *log.Logger) (*Supervisor, 
 					return nil, err
 				}
 				s.claudePath = p
+			}
+		case config.AgentCopilot:
+			if s.copilotPath == "" {
+				p, err := ResolveBinary(cfg.CopilotPath, "copilot")
+				if err != nil {
+					return nil, err
+				}
+				s.copilotPath = p
 			}
 		case config.AgentAgy:
 			if s.agyPath == "" {
@@ -113,6 +122,8 @@ func (s *Supervisor) Run(ctx context.Context) error {
 				s.runClaude(ctx, in)
 			case config.AgentAgy:
 				s.runAgy(ctx, in)
+			case config.AgentCopilot:
+				s.loop(ctx, in, s.copilotOnce)
 			}
 		}()
 		s.logf("%s: supervising (%s)", in.Name, in.Agent)
@@ -120,6 +131,46 @@ func (s *Supervisor) Run(ctx context.Context) error {
 	wg.Wait()
 	s.logf("all instances stopped")
 	return nil
+}
+
+// loop runs once() again and again until ctx ends, waiting longer after
+// quick failures and much longer after failures the user has to fix.
+func (s *Supervisor) loop(ctx context.Context, in config.Instance, once func(context.Context, config.Instance) bool) {
+	bo := newBackoff()
+	for {
+		started := time.Now()
+		fatal := once(ctx, in)
+		if ctx.Err() != nil {
+			s.store.Update(in.Name, func(st *state.Instance) {
+				st.Status = state.Stopped
+				st.PID = 0
+			})
+			return
+		}
+		if time.Since(started) > healthyAfter {
+			bo.reset()
+		}
+		wait := bo.next()
+		if fatal {
+			wait = maxBackoff
+		}
+		s.store.Update(in.Name, func(st *state.Instance) {
+			st.Status = state.Backoff
+			if fatal {
+				st.Status = state.Error
+			}
+			st.PID = 0
+			st.Capacity = ""
+			st.NextRetryAt = time.Now().Add(wait)
+		})
+		s.logf("%s: restarting in %s", in.Name, wait.Round(time.Second))
+		select {
+		case <-ctx.Done():
+			s.store.Update(in.Name, func(st *state.Instance) { st.Status = state.Stopped })
+			return
+		case <-time.After(wait):
+		}
+	}
 }
 
 func (s *Supervisor) logf(format string, a ...any) {

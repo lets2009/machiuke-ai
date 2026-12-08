@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -28,13 +29,14 @@ func Run(ctx context.Context, cfg *config.Config, w io.Writer) int {
 	ok := func(format string, a ...any) { fmt.Fprintf(w, "  OK  "+format+"\n", a...) }
 	note := func(format string, a ...any) { fmt.Fprintf(w, "  --  "+format+"\n", a...) }
 
-	needClaude, needAgy := false, false
+	needClaude, needAgy, needCopilot := false, false, false
 	for _, in := range cfg.Instances {
 		if in.Disabled {
 			continue
 		}
 		needClaude = needClaude || in.Agent == config.AgentClaude
 		needAgy = needAgy || in.Agent == config.AgentAgy
+		needCopilot = needCopilot || in.Agent == config.AgentCopilot
 	}
 
 	if needClaude {
@@ -63,6 +65,11 @@ func Run(ctx context.Context, cfg *config.Config, w io.Writer) int {
 				bad("%s: %s is not trusted yet: run `claude` there once and accept the trust dialog", in.Name, in.Dir)
 			}
 		}
+	}
+
+	if needCopilot {
+		fmt.Fprintln(w, "GitHub Copilot CLI")
+		checkCopilot(ctx, cfg, ok, bad, note)
 	}
 
 	if needAgy {
@@ -180,4 +187,109 @@ func isTrusted(dir string, trusted []string) bool {
 		}
 	}
 	return false
+}
+
+func checkCopilot(ctx context.Context, cfg *config.Config, ok, bad, note func(string, ...any)) {
+	if runtime.GOOS == "windows" {
+		bad("copilot instances are not supported on Windows yet")
+		return
+	}
+	bin, err := supervisor.ResolveBinary(cfg.CopilotPath, "copilot")
+	if err != nil {
+		bad("%v", err)
+		return
+	}
+	ok("binary %s (%s)", bin, version(ctx, bin))
+
+	// Sign-in: Copilot uses these variables first, then its own login, then gh.
+	switch {
+	case os.Getenv("COPILOT_GITHUB_TOKEN") != "", os.Getenv("GH_TOKEN") != "", os.Getenv("GITHUB_TOKEN") != "":
+		ok("token found in the environment (COPILOT_GITHUB_TOKEN / GH_TOKEN / GITHUB_TOKEN)")
+	default:
+		if gh, err := exec.LookPath("gh"); err == nil && exec.CommandContext(ctx, gh, "auth", "status").Run() == nil {
+			ok("signed in through GitHub CLI (gh); `copilot login` also works")
+		} else {
+			note("sign-in not confirmed: if copilot asks, run `copilot login`")
+		}
+	}
+
+	home := copilotHome()
+	settings := readJSONC(filepath.Join(home, "settings.json"))
+	accept, _ := dig(settings, "ahpEnvironment", "acceptRemoteConnections").(bool)
+	if accept {
+		ok("incoming connections: Accept remote connections = On")
+	} else {
+		bad("incoming connections are off: run `copilot`, open /environments > Incoming connections, turn on \"Accept remote connections\" and \"Allow creating new sessions\"")
+	}
+
+	trusted := copilotTrusted(readJSONC(filepath.Join(home, "config.json")))
+	for _, in := range cfg.Instances {
+		if in.Disabled || in.Agent != config.AgentCopilot {
+			continue
+		}
+		fi, err := os.Stat(in.Dir)
+		switch {
+		case err != nil || !fi.IsDir():
+			bad("%s: folder not found: %s", in.Name, in.Dir)
+		case trusted == nil:
+			note("%s: %s (no remembered folders yet; run `copilot` there once and choose \"Yes, and remember\")", in.Name, in.Dir)
+		case isTrusted(in.Dir, trusted):
+			ok("%s: %s (folder trusted)", in.Name, in.Dir)
+		default:
+			bad("%s: %s is not trusted yet: run `copilot` there once and choose \"Yes, and remember\"", in.Name, in.Dir)
+		}
+	}
+}
+
+func copilotHome() string {
+	if h := os.Getenv("COPILOT_HOME"); h != "" {
+		return h
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".copilot")
+}
+
+var jsoncLineComment = regexp.MustCompile(`(?m)^\s*//.*$`)
+
+// readJSONC reads a JSON file that may contain whole-line // comments.
+func readJSONC(path string) map[string]any {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var m map[string]any
+	if json.Unmarshal(jsoncLineComment.ReplaceAll(b, nil), &m) != nil {
+		return nil
+	}
+	return m
+}
+
+func dig(m map[string]any, keys ...string) any {
+	var cur any = m
+	for _, k := range keys {
+		mm, ok := cur.(map[string]any)
+		if !ok {
+			return nil
+		}
+		cur = mm[k]
+	}
+	return cur
+}
+
+// copilotTrusted returns remembered folders, or nil if none are recorded.
+func copilotTrusted(cfg map[string]any) []string {
+	for _, key := range []string{"trusted_folders", "trustedFolders"} {
+		list, ok := cfg[key].([]any)
+		if !ok {
+			continue
+		}
+		out := []string{}
+		for _, v := range list {
+			if s, ok := v.(string); ok {
+				out = append(out, filepath.Clean(s))
+			}
+		}
+		return out
+	}
+	return nil
 }

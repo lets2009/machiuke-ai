@@ -20,8 +20,8 @@ Not affiliated with Anthropic, Google or any other vendor.
 |---|---|---|
 | Claude Code | `claude remote-control` per folder, restarted on exit | supported |
 | Antigravity CLI (`agy`) | makes sure `agy remote-control` daemon is running | supported (experimental) |
-| GitHub Copilot CLI | — | planned |
-| Codex | — | waiting for a CLI host mode on Linux |
+| GitHub Copilot CLI | `copilot` in a pseudo-terminal with incoming connections on, restarted on exit | supported on macOS / Linux (experimental) |
+| Codex | — | not yet: phone control needs the ChatGPT desktop app, no CLI host mode is documented |
 
 ## Install
 
@@ -72,14 +72,23 @@ instances:
     capacity: 8                # max concurrent sessions
     permission_mode: default   # passed to --permission-mode as-is
 
+  - name: workstation-copilot
+    agent: copilot             # macOS / Linux
+    dir: ~/projects/app
+
   - name: workstation-agy
     agent: agy
     login_scoped: true         # agy remote-control start --session
 ```
 
-Before the first run, open `claude` once in each folder and accept the
-workspace trust dialog. machiuke reads that setting to warn you, but never
-changes it.
+Before the first run, do the one-time setup in each CLI yourself. machiuke
+reads these settings to warn you, but never changes them:
+
+- Claude Code: run `claude` in the folder and accept the workspace trust dialog.
+- Copilot CLI: run `copilot` in the folder and choose "Yes, and remember this
+  folder"; then open `/environments` > Incoming connections and turn on
+  "Accept remote connections" and "Allow creating new sessions". Remote control
+  must also be allowed for your GitHub account / organization.
 
 ## Files
 

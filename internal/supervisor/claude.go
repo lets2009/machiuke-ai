@@ -52,41 +52,7 @@ func ClaudeArgs(in config.Instance) []string {
 
 // runClaude keeps one `claude remote-control` process alive until ctx ends.
 func (s *Supervisor) runClaude(ctx context.Context, in config.Instance) {
-	bo := newBackoff()
-	for {
-		started := time.Now()
-		fatal := s.claudeOnce(ctx, in)
-		if ctx.Err() != nil {
-			s.store.Update(in.Name, func(st *state.Instance) {
-				st.Status = state.Stopped
-				st.PID = 0
-			})
-			return
-		}
-		if time.Since(started) > healthyAfter {
-			bo.reset()
-		}
-		wait := bo.next()
-		if fatal {
-			wait = maxBackoff
-		}
-		s.store.Update(in.Name, func(st *state.Instance) {
-			st.Status = state.Backoff
-			if fatal {
-				st.Status = state.Error
-			}
-			st.PID = 0
-			st.Capacity = ""
-			st.NextRetryAt = time.Now().Add(wait)
-		})
-		s.logf("%s: restarting in %s", in.Name, wait.Round(time.Second))
-		select {
-		case <-ctx.Done():
-			s.store.Update(in.Name, func(st *state.Instance) { st.Status = state.Stopped })
-			return
-		case <-time.After(wait):
-		}
-	}
+	s.loop(ctx, in, s.claudeOnce)
 }
 
 // claudeOnce runs the process once. It reports whether the failure looked

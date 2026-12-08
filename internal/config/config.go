@@ -15,8 +15,9 @@ import (
 
 // Agent kinds supported by machiuke.
 const (
-	AgentClaude = "claude" // Claude Code: `claude remote-control`
-	AgentAgy    = "agy"    // Antigravity CLI: `agy remote-control` daemon
+	AgentClaude  = "claude"  // Claude Code: `claude remote-control`
+	AgentAgy     = "agy"     // Antigravity CLI: `agy remote-control` daemon
+	AgentCopilot = "copilot" // GitHub Copilot CLI kept open with incoming connections on
 )
 
 // Instance is one Remote Control host that machiuke keeps alive.
@@ -25,7 +26,7 @@ type Instance struct {
 	Agent    string `yaml:"agent"`
 	Disabled bool   `yaml:"disabled,omitempty"`
 
-	// claude only
+	// claude and copilot
 	Dir            string   `yaml:"dir,omitempty"`
 	Spawn          string   `yaml:"spawn,omitempty"`           // same-dir | worktree | session
 	Capacity       int      `yaml:"capacity,omitempty"`        // max concurrent sessions
@@ -39,9 +40,10 @@ type Instance struct {
 // Config is the whole configuration file.
 type Config struct {
 	// Optional absolute paths; looked up in PATH when empty.
-	ClaudePath string     `yaml:"claude_path,omitempty"`
-	AgyPath    string     `yaml:"agy_path,omitempty"`
-	Instances  []Instance `yaml:"instances"`
+	ClaudePath  string     `yaml:"claude_path,omitempty"`
+	AgyPath     string     `yaml:"agy_path,omitempty"`
+	CopilotPath string     `yaml:"copilot_path,omitempty"`
+	Instances   []Instance `yaml:"instances"`
 }
 
 var nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
@@ -124,7 +126,7 @@ func (c *Config) normalize() error {
 	}
 	names := map[string]bool{}
 	dirs := map[string]string{}
-	agyCount := 0
+	agyCount, copilotCount := 0, 0
 	for i := range c.Instances {
 		in := &c.Instances[i]
 		if !nameRe.MatchString(in.Name) {
@@ -165,6 +167,20 @@ func (c *Config) normalize() error {
 				}
 				dirs[key] = in.Name
 			}
+		case AgentCopilot:
+			if in.Dir == "" {
+				return fmt.Errorf("%s: dir is required for copilot", in.Name)
+			}
+			in.Dir = filepath.Clean(ExpandHome(in.Dir))
+			if !filepath.IsAbs(in.Dir) {
+				return fmt.Errorf("%s: dir must be an absolute path or start with ~/", in.Name)
+			}
+			if in.Spawn != "" || in.Capacity != 0 || in.PermissionMode != "" || in.LoginScoped {
+				return fmt.Errorf("%s: copilot instances take only name, dir, extra_args and disabled", in.Name)
+			}
+			if !in.Disabled {
+				copilotCount++
+			}
 		case AgentAgy:
 			if in.Dir != "" || in.Capacity != 0 || in.PermissionMode != "" || len(in.ExtraArgs) > 0 || in.Spawn != "" {
 				return fmt.Errorf("%s: agy instances take only name, login_scoped and disabled", in.Name)
@@ -173,8 +189,11 @@ func (c *Config) normalize() error {
 				agyCount++
 			}
 		default:
-			return fmt.Errorf("%s: unknown agent %q (claude or agy)", in.Name, in.Agent)
+			return fmt.Errorf("%s: unknown agent %q (claude, copilot or agy)", in.Name, in.Agent)
 		}
+	}
+	if copilotCount > 1 {
+		return errors.New("only one copilot instance is supported (incoming connections are per machine)")
 	}
 	if agyCount > 1 {
 		return errors.New("only one agy instance is supported (agy runs one daemon per machine)")
@@ -195,6 +214,12 @@ instances:
     spawn: same-dir            # same-dir | worktree | session
     capacity: 4                # max concurrent sessions (omit for Claude's default)
     # permission_mode: default # acceptEdits | auto | bypassPermissions | default | dontAsk | plan
+
+  # - name: my-laptop-copilot
+  #   agent: copilot           # macOS / Linux only for now
+  #   dir: ~/projects/example  # run copilot here once: trust the folder ("remember"),
+  #                            # then /environments > Incoming connections:
+  #                            # Accept remote connections = On, Allow creating new sessions = On
 
   # - name: my-laptop-agy
   #   agent: agy
