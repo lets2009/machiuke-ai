@@ -1,0 +1,90 @@
+# Setting up each agent
+
+machiuke only starts the official CLIs. Do this one-time setup yourself, in a
+normal terminal, as the same OS user that will run machiuke. Then run
+`machiuke check`.
+
+## Claude Code
+
+Requirements: Claude Code installed and signed in with a claude.ai
+subscription (Remote Control is not available with API-key sign-in).
+
+1. Sign in: run `claude` and use `/login`. `machiuke check` shows the sign-in
+   method and when the login expires.
+2. Trust each folder: run `claude` once in every `dir` you configure and
+   accept the workspace trust dialog. A folder inside an already trusted
+   folder is trusted too.
+3. Add an instance:
+   ```yaml
+   - name: my-laptop
+     agent: claude
+     dir: ~/projects/app
+   ```
+4. `machiuke run`, then open <https://claude.ai/code> or the Claude mobile app
+   and pick the host named `my-laptop`.
+
+Notes
+
+- One host per folder. Two instances with the same `dir` are rejected.
+- `machiuke status` shows sessions in use / capacity (for example `2/8`).
+- When the host stops, its sessions stop too. machiuke restarts the host;
+  `claude remote-control --continue` style reattaching is not used, new
+  sessions start fresh.
+
+## GitHub Copilot CLI (macOS / Linux, experimental)
+
+Requirements: Copilot CLI installed, a Copilot plan, and remote control
+allowed for your account/organization. Remote control only works for an
+interactive session, so machiuke runs `copilot` inside a pseudo-terminal.
+
+1. Sign in: `copilot login` (or a `COPILOT_GITHUB_TOKEN` / `GH_TOKEN`
+   environment variable, or a signed-in `gh`).
+2. Run `copilot` in the folder and choose **"Yes, and remember this folder"**.
+   machiuke stops the instance and tells you if the trust question appears.
+3. In the same session open `/environments`, switch to **Incoming
+   connections** and turn on:
+   - **Accept remote connections**
+   - **Allow creating new sessions** (so you can start sessions from your phone)
+4. Add an instance:
+   ```yaml
+   - name: my-laptop-copilot
+     agent: copilot
+     dir: ~/projects/app
+   ```
+5. `machiuke run`, then open github.com (Agents / Recent agent sessions) or
+   GitHub Mobile.
+
+If Copilot reports *"GitHub environment hosting is disabled by remote-control
+policy"*, remote control is not allowed for your account or organization.
+Check your Copilot settings on github.com (an organization admin may need to
+allow session storage / remote control). machiuke cannot change this.
+
+## Antigravity CLI (agy, experimental)
+
+agy runs its own remote-control daemon. machiuke checks it every minute and
+runs `agy remote-control start --name <name>` when it is not running.
+
+1. Install agy and sign in.
+2. Run `agy remote-control start` once by hand to see whether it needs
+   anything (sign-in, permissions), then `agy remote-control stop` if you
+   want machiuke to manage it.
+3. Add an instance:
+   ```yaml
+   - name: my-laptop-agy
+     agent: agy
+     login_scoped: true   # optional
+   ```
+
+## Not supported yet
+
+| Agent | Why |
+|---|---|
+| Codex | Phone control requires the ChatGPT desktop app on macOS/Windows; no documented CLI host mode. |
+| Gemini CLI | No official remote control. |
+
+## Terms
+
+Each user signs in with their own account through the vendor's own CLI, and
+the CLI binaries run unmodified. machiuke never reads, stores or relays
+credentials or session traffic. You remain responsible for following each
+vendor's terms.

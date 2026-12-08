@@ -1,0 +1,80 @@
+# Running as a service
+
+`machiuke run` works in the foreground (Ctrl-C stops every host). To start it
+at login and restart it after a crash, install a per-user service:
+
+```sh
+machiuke check                    # fix every NG first
+machiuke service install          # add --config <path> for a non-default config
+```
+
+`service install` only writes the definition and prints the commands to
+enable it. It never enables anything by itself.
+
+The `PATH` of the shell you run it from is saved into the definition so the
+service can find `claude`, `copilot` and `agy`. If you move those CLIs, run
+`machiuke service install` again (or set `*_path` in the config).
+
+## Linux (systemd user unit)
+
+Written to `~/.config/systemd/user/machiuke.service`.
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now machiuke.service
+sudo loginctl enable-linger "$USER"     # servers: keep running without a login
+```
+
+| Task | Command |
+|---|---|
+| status | `systemctl --user status machiuke` / `machiuke status` |
+| supervisor log | `journalctl --user -u machiuke -f` |
+| restart after editing the config | `systemctl --user restart machiuke` |
+| stop | `systemctl --user stop machiuke` |
+| remove | `systemctl --user disable --now machiuke && rm ~/.config/systemd/user/machiuke.service && systemctl --user daemon-reload` |
+
+Over SSH, `systemctl --user` may need `export XDG_RUNTIME_DIR=/run/user/$(id -u)`.
+
+## macOS (LaunchAgent)
+
+Written to `~/Library/LaunchAgents/dev.machiuke.plist`; the supervisor log
+goes to `~/Library/Logs/machiuke.log`.
+
+```sh
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.machiuke.plist
+```
+
+| Task | Command |
+|---|---|
+| status | `launchctl print gui/$(id -u)/dev.machiuke` / `machiuke status` |
+| restart after editing the config | `launchctl kickstart -k gui/$(id -u)/dev.machiuke` |
+| stop and remove | `launchctl bootout gui/$(id -u)/dev.machiuke && rm ~/Library/LaunchAgents/dev.machiuke.plist` |
+
+If your projects live on an external disk, macOS may ask for permission the
+first time a background process opens it. Answer the prompt, or the hosts
+cannot start.
+
+## Windows (Task Scheduler) — not yet tested on real machines
+
+Written to `%LocalAppData%\machiuke\machiuke-task.xml`: runs at logon as you,
+without a window (`conhost --headless`), restarted by Task Scheduler on
+failure. The supervisor log goes to `%LocalAppData%\machiuke\machiuke.log`.
+
+```bat
+schtasks /Create /TN machiuke /XML "%LocalAppData%\machiuke\machiuke-task.xml" /F
+schtasks /Run /TN machiuke
+```
+
+| Task | Command |
+|---|---|
+| status | `schtasks /Query /TN machiuke` / `machiuke status` |
+| stop | `schtasks /End /TN machiuke` |
+| remove | `schtasks /End /TN machiuke` then `schtasks /Delete /TN machiuke /F` |
+
+The task only runs while you are logged on. Keep the PC awake (power
+settings) so hosts stay reachable.
+
+## Keeping the machine reachable
+
+All vendors require the host machine to be awake and online. Disable sleep on
+machines you want to reach from your phone.

@@ -1,5 +1,7 @@
 # Machiuke AI
 
+[日本語](README.ja.md) · [Docs](docs/) · [Releases](https://github.com/lets2009/machiuke-ai/releases)
+
 **Keep your AI coding agents reachable.** Machiuke AI (`machiuke`) runs and watches the
 *Remote Control* hosts of AI coding CLIs on Windows, macOS and Linux, so
 you can drive them from the vendors' own apps — on your phone, in a browser, or
@@ -52,7 +54,8 @@ Run it as a user service so it starts at login and survives crashes:
 machiuke service install
 ```
 
-It writes the service definition and prints the commands to enable it:
+It writes the service definition and prints the commands to enable it
+(details, stopping and removing: [docs/service.md](docs/service.md)):
 
 | OS | Service | Enable with |
 |---|---|---|
@@ -87,8 +90,11 @@ instances:
     login_scoped: true         # agy remote-control start --session
 ```
 
-Before the first run, do the one-time setup in each CLI yourself. machiuke
-reads these settings to warn you, but never changes them:
+All keys: [docs/configuration.md](docs/configuration.md).
+
+Before the first run, do the one-time setup in each CLI yourself
+([docs/agents.md](docs/agents.md)). machiuke reads these settings to warn you,
+but never changes them:
 
 - Claude Code: run `claude` in the folder and accept the workspace trust dialog.
 - Copilot CLI: run `copilot` in the folder and choose "Yes, and remember this
@@ -103,6 +109,14 @@ reads these settings to warn you, but never changes them:
 | Config | `~/.config/machiuke/config.yaml` (`$XDG_CONFIG_HOME`) | `%AppData%\machiuke\config.yaml` |
 | State, logs | `~/.local/state/machiuke/` (`$XDG_STATE_HOME`) | `%LocalAppData%\machiuke\` |
 
+## Documentation
+
+- [Configuration reference](docs/configuration.md)
+- [Setting up each agent](docs/agents.md)
+- [Running as a service](docs/service.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
 ## Terms of use
 
 You are responsible for following each vendor's terms. machiuke is designed to
@@ -113,15 +127,3 @@ stores or relays credentials.
 ## License
 
 Apache License 2.0
-
----
-
-## 日本語
-
-Machiuke AI（コマンド名 `machiuke`）は、AI コーディング CLI の **Remote Control（遠隔操作）の受け手**を、Windows／macOS／Linux
-の上で起動し、落ちたら立ち上げ直し、状態を見せる常駐ツールです。操作は各社の公式アプリ
-（claude.ai/code、Claude のスマホアプリ、Antigravity など）から行います。
-
-- AI のサービスとは直接通信しません。ログイン・トークン・通信内容に触れません。
-- 各 CLI は公式のまま起動します。ログインは利用者が各 CLI で行います。
-- 使い方は上の Quick start と同じです（`init` → `check` → `run`、常駐は `service install`）。

@@ -1,0 +1,126 @@
+# Machiuke AI
+
+[English](README.md) · [ドキュメント（英語）](docs/) · [ダウンロード](https://github.com/lets2009/machiuke-ai/releases)
+
+**AI コーディングエージェントを、いつでもスマホから使える状態に。**
+Machiuke AI（コマンド名 `machiuke`）は、AI コーディング CLI の **Remote Control（遠隔操作）の受け手**を
+Windows・macOS・Linux の上で起動し、落ちたら立ち上げ直し、状態を見せる常駐ツールです。
+操作は各社の公式アプリ（スマホ・ブラウザ・デスクトップアプリ）から行います。
+
+> 名前は「待ち受け」から。スマホからの操作を待ち受け続けます。
+
+machiuke はプロセスを見張るだけの道具です。
+
+- AI のサービスとは直接通信しません。
+- ログイン情報・トークン・通信内容に触れません。
+- 各社の CLI は手を加えずにそのまま起動します。ログインは利用者が各 CLI で行います。
+
+Anthropic・GitHub・Google ほか、どの AI 提供元とも関係はありません。
+
+> **状況：初期版（v0.1）。** macOS と Ubuntu 24.04 で Claude Code を使って確認済みです。
+> Windows 版は自動テストは通っていますが、実機ではまだ試していません。
+> Copilot CLI と agy への対応は試験的です。不具合の報告を歓迎します。
+
+## 対応している AI
+
+| AI | machiuke がすること | 状況 |
+|---|---|---|
+| Claude Code | フォルダごとに `claude remote-control` を起動し、落ちたら立ち上げ直す | 対応 |
+| GitHub Copilot CLI | 仮想ターミナルの中で `copilot` を起動し続ける（Incoming connections を On にしておく） | macOS・Linux で対応（試験的） |
+| Antigravity CLI（`agy`） | `agy remote-control` の常駐が止まっていたら起動する | 対応（試験的） |
+| Codex | — | 未対応。スマホからの操作には ChatGPT のデスクトップアプリが必要で、CLI だけで受け手になる方法が公開されていません |
+
+## 入れ方
+
+[Releases](https://github.com/lets2009/machiuke-ai/releases) から OS に合った実行ファイルをダウンロードします。
+Go が入っていれば次でも入ります。
+
+```sh
+go install github.com/lets2009/machiuke-ai/cmd/machiuke@latest
+```
+
+## すぐ試す
+
+```sh
+machiuke init          # 設定ファイルのひな形を作る
+$EDITOR ~/.config/machiuke/config.yaml
+machiuke check         # CLI はあるか・ログイン済みか・フォルダは信頼済みか
+machiuke run           # 前面で動かす。Ctrl-C で全部止まる
+```
+
+ログイン時に自動で起動し、落ちても立ち上げ直すようにするには、常駐の設定を書き出します。
+
+```sh
+machiuke service install
+```
+
+書き出すだけで、有効にはしません。表示されたコマンドで有効にします。
+
+| OS | 仕組み | 有効にするコマンド |
+|---|---|---|
+| Linux | systemd（ユーザー単位） | `systemctl --user enable --now machiuke.service`（サーバーでは `loginctl enable-linger` も） |
+| macOS | LaunchAgent | `launchctl bootstrap gui/$UID ~/Library/LaunchAgents/dev.machiuke.plist` |
+| Windows | タスクスケジューラ（ログオン時・ウィンドウなし） | `schtasks /Create /TN machiuke /XML <ファイル> /F` |
+
+状態とログは次で見られます。
+
+```sh
+machiuke status
+machiuke logs <名前>
+```
+
+## 設定
+
+```yaml
+instances:
+  - name: workstation          # アプリの一覧に出る名前
+    agent: claude
+    dir: ~/projects/app        # 1 フォルダにつき受け手は 1 つ
+    spawn: same-dir            # same-dir | worktree | session
+    capacity: 8                # 同時に使えるセッション数
+    permission_mode: default   # --permission-mode にそのまま渡す
+
+  - name: workstation-copilot
+    agent: copilot             # macOS・Linux のみ
+    dir: ~/projects/app
+
+  - name: workstation-agy
+    agent: agy
+    login_scoped: true         # agy remote-control start --session
+```
+
+全項目は [docs/configuration.md](docs/configuration.md)（英語）にあります。
+
+## 最初に一度だけ、各 CLI でやること
+
+machiuke はこれらの設定を読んで知らせるだけで、書き換えはしません。
+
+- **Claude Code**：claude.ai のサブスクでログインする（`claude` → `/login`）。設定したフォルダで一度 `claude` を開き、フォルダを信頼する。
+- **Copilot CLI**：`copilot login` でログインする。フォルダで `copilot` を開いて「Yes, and remember this folder」を選ぶ。`/environments` → Incoming connections で「Accept remote connections」と「Allow creating new sessions」を On にする。GitHub のアカウントや組織で遠隔操作が許可されている必要があります。
+- **agy**：ログインし、一度手で `agy remote-control start` を実行して、必要な操作がないかを確かめる。
+
+詳しくは [docs/agents.md](docs/agents.md)（英語）を見てください。
+
+## ファイルの場所
+
+| | Linux・macOS | Windows |
+|---|---|---|
+| 設定 | `~/.config/machiuke/config.yaml` | `%AppData%\machiuke\config.yaml` |
+| 状態・ログ | `~/.local/state/machiuke/` | `%LocalAppData%\machiuke\` |
+
+## うまく動かないとき
+
+まず `machiuke check`、`machiuke status`、`machiuke logs <名前>` の結果を見てください。
+よくある原因と直し方は [docs/troubleshooting.md](docs/troubleshooting.md)（英語）にまとめています。
+
+## 利用規約について
+
+各社の利用規約を守るのは利用者の責任です。machiuke は規約の範囲に収まるように作っています。
+
+- 利用者は、各社の CLI で自分のアカウントにログインします。
+- CLI は手を加えずに起動します。
+- machiuke は、ログイン情報や通信を集めたり、保存したり、中継したりしません。
+
+## ライセンス
+
+Apache License 2.0

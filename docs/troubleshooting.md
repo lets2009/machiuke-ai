@@ -1,0 +1,71 @@
+# Troubleshooting
+
+Start with:
+
+```sh
+machiuke check          # prerequisites
+machiuke status         # what the supervisor sees now
+machiuke logs <name>    # recent output of one instance (-n 100 for more)
+```
+
+## `machiuke check` reports NG
+
+| Message | Fix |
+|---|---|
+| `` `claude` not found in PATH`` (or copilot / agy) | Install the CLI, or set `claude_path` / `copilot_path` / `agy_path` in the config |
+| `not signed in: run claude and use /login` | Run `claude`, `/login` |
+| `<dir> is not trusted yet` (Claude) | Run `claude` in that folder once and accept the trust dialog |
+| `folder not found` | Create the folder or fix `dir` |
+| `incoming connections are off` (Copilot) | `copilot` → `/environments` → Incoming connections → Accept remote connections = On |
+| `<dir> is not trusted yet` (Copilot) | Run `copilot` there and choose "Yes, and remember this folder" |
+| `copilot instances are not supported on Windows yet` | Use macOS/Linux for Copilot, or set `disabled: true` |
+| `` `agy remote-control status` failed`` | Run it by hand to see the error |
+
+Lines marked `--` are notes, not failures.
+
+## `machiuke status` columns
+
+| STATUS | Meaning |
+|---|---|
+| `starting` | process launched, no status yet |
+| `connecting` | Claude is connecting or reconnecting |
+| `connected` | Claude host is registered; usable from the app |
+| `running` | Copilot process is up / agy daemon reports running |
+| `backoff` | exited; waiting before the next start (see "retry in") |
+| `error` | needs your action; DETAIL shows what to do; retried every 5 min |
+| `stopped` | supervisor stopped it |
+| `disabled` | `disabled: true` in the config |
+| `unknown` | the supervisor is not running, values are from its last run |
+
+`SESSIONS` (Claude only) is sessions in use / capacity. `RESTARTS` counts
+unexpected exits since the supervisor started.
+
+## Common problems
+
+**The host does not appear in the app.** Check `machiuke status`. If it is
+`connected`, sign in to the app with the same account as the CLI.
+
+**"supervisor: NOT running".** Start `machiuke run`, or check the service
+(see [service.md](service.md)).
+
+**"another `machiuke run` is already running".** Only one supervisor per user
+and state directory. Stop the other one (for example the service) first.
+
+**Same folder used twice.** Claude Code allows one Remote Control host per
+folder; use a git worktree for a second host.
+
+**Copilot: "disabled by remote-control policy".** Remote control is not allowed
+for your GitHub account or organization; see [agents.md](agents.md#github-copilot-cli-macos--linux-experimental).
+
+**Works in a terminal but not as a service.** The service has a different
+`PATH` or environment. Re-run `machiuke service install` from a shell where the
+CLIs work, or set the `*_path` keys.
+
+**Login expired.** Hosts stop with a sign-in error and are retried every 5
+minutes. Sign in again in a terminal; machiuke picks it up on the next retry.
+
+## Reporting a bug
+
+Open an issue with your OS, `machiuke version`, the agent CLI version, the
+output of `machiuke check` and `machiuke status`, and the relevant part of
+`machiuke logs <name>`. Remove anything private (paths, host names) first.

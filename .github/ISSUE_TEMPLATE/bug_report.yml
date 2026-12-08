@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options: [Linux, macOS, Windows]
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options: [Claude Code, GitHub Copilot CLI, Antigravity CLI (agy), Not agent-specific]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `machiuke version` and the agent CLI's `--version`
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of `machiuke check` and `machiuke status`
+      description: Remove private paths and host names.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant part of `machiuke logs <name>`
+      render: text
