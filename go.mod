@@ -1,4 +1,4 @@
-module machiuke
+module github.com/lets2009/machiuke-ai
 
 go 1.27.4
 

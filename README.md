@@ -12,7 +12,11 @@ machiuke is a process supervisor. It does **not** talk to any AI service, does
 CLIs. You sign in to each CLI yourself; machiuke only starts the official
 binary, restarts it when it exits, and tells you what is wrong.
 
-Not affiliated with Anthropic, Google or any other vendor.
+Not affiliated with Anthropic, GitHub, Google or any other vendor.
+
+> **Status: early (v0.1).** Tested on macOS and Ubuntu 24.04 with Claude Code.
+> Windows builds pass CI but have not been tried on a real machine yet.
+> Copilot CLI and agy support is experimental. Reports are welcome.
 
 ## Supported agents
 
@@ -25,10 +29,10 @@ Not affiliated with Anthropic, Google or any other vendor.
 
 ## Install
 
-Download a binary from Releases, or build it:
+Download a binary from [Releases](https://github.com/lets2009/machiuke-ai/releases), or:
 
 ```sh
-go build -o machiuke ./cmd/machiuke    # or ./build.sh for every OS
+go install github.com/lets2009/machiuke-ai/cmd/machiuke@latest
 ```
 
 The command is `machiuke`.
