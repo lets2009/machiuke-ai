@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"machiuke/internal/config"
-	"machiuke/internal/supervisor"
+	"github.com/lets2009/machiuke-ai/internal/config"
+	"github.com/lets2009/machiuke-ai/internal/supervisor"
 )
 
 // Run prints a report and returns the number of problems found.

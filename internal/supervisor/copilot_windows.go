@@ -5,8 +5,8 @@ package supervisor
 import (
 	"context"
 
-	"machiuke/internal/config"
-	"machiuke/internal/state"
+	"github.com/lets2009/machiuke-ai/internal/config"
+	"github.com/lets2009/machiuke-ai/internal/state"
 )
 
 // copilotOnce: Copilot CLI needs a pseudo-terminal (ConPTY) on Windows,

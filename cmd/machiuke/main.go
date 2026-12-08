@@ -17,12 +17,12 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"machiuke/internal/check"
-	"machiuke/internal/config"
-	"machiuke/internal/proc"
-	"machiuke/internal/service"
-	"machiuke/internal/state"
-	"machiuke/internal/supervisor"
+	"github.com/lets2009/machiuke-ai/internal/check"
+	"github.com/lets2009/machiuke-ai/internal/config"
+	"github.com/lets2009/machiuke-ai/internal/proc"
+	"github.com/lets2009/machiuke-ai/internal/service"
+	"github.com/lets2009/machiuke-ai/internal/state"
+	"github.com/lets2009/machiuke-ai/internal/supervisor"
 )
 
 var version = "0.1.0-dev"

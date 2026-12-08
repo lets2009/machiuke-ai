@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"machiuke/internal/config"
-	"machiuke/internal/proc"
-	"machiuke/internal/state"
+	"github.com/lets2009/machiuke-ai/internal/config"
+	"github.com/lets2009/machiuke-ai/internal/proc"
+	"github.com/lets2009/machiuke-ai/internal/state"
 )
 
 var (
