@@ -1,4 +1,4 @@
-; Machiuke AI installer (per-user, no administrator rights needed).
+; AI Desk Keeper installer (per-user, no administrator rights needed).
 ; Build: makensis /DVERSION=0.2.0 /DARCH=amd64 /DSRC=<dir with exes> /DOUT=<setup.exe> /DICON=<appicon.ico> installer.nsi
 Unicode true
 ManifestDPIAware true
@@ -8,11 +8,11 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
-!define APPNAME "Machiuke AI"
-!define APPEXE "MachiukeAI.exe"
-!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MachiukeAI"
+!define APPNAME "AI Desk Keeper"
+!define APPEXE "AIDeskKeeper.exe"
+!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIDeskKeeper"
 ; Wails autostart registers this value name under HKCU\...\Run
-!define RUNVALUE "machiuke-ai"
+!define RUNVALUE "ai-desk-keeper"
 
 Name "${APPNAME}"
 OutFile "${OUT}"
@@ -43,12 +43,12 @@ VIAddVersionKey "LegalCopyright" "Apache License 2.0"
 !insertmacro MUI_LANGUAGE "Japanese"
 !insertmacro MUI_LANGUAGE "English"
 
-LangString SecApp ${LANG_JAPANESE} "Machiuke AI（必須）"
-LangString SecApp ${LANG_ENGLISH} "Machiuke AI (required)"
+LangString SecApp ${LANG_JAPANESE} "AI Desk Keeper（必須）"
+LangString SecApp ${LANG_ENGLISH} "AI Desk Keeper (required)"
 LangString SecDesktop ${LANG_JAPANESE} "デスクトップにショートカットを作る"
 LangString SecDesktop ${LANG_ENGLISH} "Desktop shortcut"
-LangString Running ${LANG_JAPANESE} "Machiuke AI が動いています。終了してから続けます（待ち受けも止まります）。"
-LangString Running ${LANG_ENGLISH} "Machiuke AI is running. It will be closed (hosts stop too)."
+LangString Running ${LANG_JAPANESE} "AI Desk Keeper が動いています。終了してから続けます（待ち受けも止まります）。"
+LangString Running ${LANG_ENGLISH} "AI Desk Keeper is running. It will be closed (hosts stop too)."
 
 ; The language follows the Windows display language (Japanese or English).
 
@@ -64,7 +64,7 @@ Section "!$(SecApp)" SecMain
   !insertmacro StopApp
   SetOutPath "$INSTDIR"
   File "${SRC}\${APPEXE}"
-  File "${SRC}\machiuke.exe"
+  File "${SRC}\deskkeeper.exe"
   File "/oname=appicon.ico" "${ICON}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
@@ -72,10 +72,10 @@ Section "!$(SecApp)" SecMain
 
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Machiuke AI"
+  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "AI Desk Keeper"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\appicon.ico"
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNINSTKEY}" "URLInfoAbout" "https://github.com/lets2009/machiuke-ai"
+  WriteRegStr HKCU "${UNINSTKEY}" "URLInfoAbout" "https://github.com/lets2009/ai-desk-keeper"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
@@ -96,7 +96,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
   Delete "$DESKTOP\${APPNAME}.lnk"
   Delete "$INSTDIR\${APPEXE}"
-  Delete "$INSTDIR\machiuke.exe"
+  Delete "$INSTDIR\deskkeeper.exe"
   Delete "$INSTDIR\appicon.ico"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

@@ -1,4 +1,4 @@
-// Package config loads machiuke's YAML configuration.
+// Package config loads deskkeeper's YAML configuration.
 package config
 
 import (
@@ -14,14 +14,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Agent kinds supported by machiuke.
+// Agent kinds supported by deskkeeper.
 const (
 	AgentClaude  = "claude"  // Claude Code: `claude remote-control`
 	AgentAgy     = "agy"     // Antigravity CLI: `agy remote-control` daemon
 	AgentCopilot = "copilot" // GitHub Copilot CLI kept open with incoming connections on
 )
 
-// Instance is one Remote Control host that machiuke keeps alive.
+// Instance is one Remote Control host that deskkeeper keeps alive.
 type Instance struct {
 	Name     string `yaml:"name"`
 	Agent    string `yaml:"agent"`
@@ -50,8 +50,8 @@ type Config struct {
 var nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
 // DefaultPath returns the config file path:
-// Linux/macOS $XDG_CONFIG_HOME/machiuke/config.yaml (default ~/.config),
-// Windows %AppData%\machiuke\config.yaml.
+// Linux/macOS $XDG_CONFIG_HOME/deskkeeper/config.yaml (default ~/.config),
+// Windows %AppData%\deskkeeper\config.yaml.
 func DefaultPath() string {
 	base := os.Getenv("XDG_CONFIG_HOME")
 	if base == "" {
@@ -62,12 +62,12 @@ func DefaultPath() string {
 			base = filepath.Join(homeDir(), ".config")
 		}
 	}
-	return filepath.Join(base, "machiuke", "config.yaml")
+	return filepath.Join(base, "deskkeeper", "config.yaml")
 }
 
 // StateDir returns where state and logs go:
-// Linux/macOS $XDG_STATE_HOME/machiuke (default ~/.local/state),
-// Windows %LocalAppData%\machiuke.
+// Linux/macOS $XDG_STATE_HOME/deskkeeper (default ~/.local/state),
+// Windows %LocalAppData%\deskkeeper.
 func StateDir() string {
 	base := os.Getenv("XDG_STATE_HOME")
 	if base == "" {
@@ -78,7 +78,26 @@ func StateDir() string {
 			base = filepath.Join(homeDir(), ".local", "state")
 		}
 	}
-	return filepath.Join(base, "machiuke")
+	return filepath.Join(base, "deskkeeper")
+}
+
+// MigrateLegacy copies the configuration of the old name (Machiuke AI,
+// directory "machiuke") to the new location, once, if only the old one
+// exists. State and logs are not copied; they are recreated.
+func MigrateLegacy() (bool, error) {
+	newPath := DefaultPath()
+	if _, err := os.Stat(newPath); err == nil {
+		return false, nil
+	}
+	oldPath := filepath.Join(filepath.Dir(filepath.Dir(newPath)), "machiuke", "config.yaml")
+	b, err := os.ReadFile(oldPath)
+	if err != nil {
+		return false, nil
+	}
+	if err := os.MkdirAll(filepath.Dir(newPath), 0o700); err != nil {
+		return false, err
+	}
+	return true, os.WriteFile(newPath, b, 0o600)
 }
 
 func homeDir() string {
@@ -105,7 +124,7 @@ func Load(path string) (*Config, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, fmt.Errorf("config not found: %s (create one with `machiuke init`)", path)
+			return nil, fmt.Errorf("config not found: %s (create one with `deskkeeper init`)", path)
 		}
 		return nil, err
 	}
@@ -155,7 +174,7 @@ func Save(path string, c *Config) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	header := "# machiuke configuration (also edited by the Machiuke AI app)\n"
+	header := "# deskkeeper configuration (also edited by the AI Desk Keeper app)\n"
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, append([]byte(header), b...), 0o600); err != nil {
 		return err
@@ -244,11 +263,11 @@ func (c *Config) normalize(allowEmpty bool) error {
 	return nil
 }
 
-// Sample is written by `machiuke init`.
-const Sample = `# machiuke configuration
-# Each instance is one Remote Control host kept alive by ` + "`machiuke run`" + `.
+// Sample is written by `deskkeeper init`.
+const Sample = `# deskkeeper configuration
+# Each instance is one Remote Control host kept alive by ` + "`deskkeeper run`" + `.
 # You operate the sessions from the vendor's own apps (claude.ai/code, the Claude
-# mobile app, Antigravity). machiuke never touches your login or tokens.
+# mobile app, Antigravity). deskkeeper never touches your login or tokens.
 
 instances:
   - name: my-laptop            # shown in claude.ai/code

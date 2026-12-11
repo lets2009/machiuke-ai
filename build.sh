@@ -7,6 +7,6 @@ for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows
   os="${t%/*}"; arch="${t#*/}"; ext=""
   [ "$os" = windows ] && ext=".exe"
   GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -X main.version=$VERSION" -o "dist/machiuke-$os-$arch$ext" ./cmd/machiuke
-  echo "built dist/machiuke-$os-$arch$ext"
+    -ldflags "-s -w -X main.version=$VERSION" -o "dist/deskkeeper-$os-$arch$ext" ./cmd/deskkeeper
+  echo "built dist/deskkeeper-$os-$arch$ext"
 done

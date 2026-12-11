@@ -2,21 +2,27 @@
 
 ## 0.2.0
 
-- **Desktop app (Machiuke AI)** for macOS, Windows and Linux: add folders,
+- **Renamed from Machiuke AI to AI Desk Keeper.** The command is now
+  `deskkeeper` (was `machiuke`) and the repository is
+  `lets2009/ai-desk-keeper`. Settings are copied from the old location
+  (`machiuke/config.yaml`) automatically on first start. If you installed the
+  old command as a service, remove that service and run
+  `deskkeeper service install` again.
+- **Desktop app (AI Desk Keeper)** for macOS, Windows and Linux: add folders,
   pick the AI, start/stop, see status, problems and logs; tray / menu bar icon;
   start at login; "Fix in terminal" opens the agent CLI for one-time setup.
 - Packages: macOS .dmg (universal), Windows installer (per-user, no admin) and .zip, Linux .deb and .tar.gz.
 - Supervisor can now start and stop hosts one by one (shared by the app and
-  `machiuke run`).
+  `deskkeeper run`).
 - Japanese translations of all docs (`docs/ja/`).
 
-## 0.1.1
+## 0.1.1 (as Machiuke AI)
 
 - Documentation: configuration reference, per-agent setup, services,
   troubleshooting, Japanese README, security policy, contributing guide,
   issue templates.
 
-## 0.1.0
+## 0.1.0 (as Machiuke AI)
 
 First release.
 

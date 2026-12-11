@@ -77,3 +77,25 @@ func TestSaveAndLoadForApp(t *testing.T) {
 		t.Fatalf("empty list should be fine for the app: %v", err)
 	}
 }
+
+func TestMigrateLegacy(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", base)
+	t.Setenv("APPDATA", base)
+	old := filepath.Join(base, "machiuke", "config.yaml")
+	if err := os.MkdirAll(filepath.Dir(old), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte("instances: []\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if moved, err := MigrateLegacy(); err != nil || !moved {
+		t.Fatalf("first: %v %v", moved, err)
+	}
+	if b, err := os.ReadFile(DefaultPath()); err != nil || string(b) != "instances: []\n" {
+		t.Fatalf("copied: %q %v", b, err)
+	}
+	if moved, _ := MigrateLegacy(); moved {
+		t.Fatal("second call must not copy again")
+	}
+}

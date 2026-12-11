@@ -11,9 +11,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/lets2009/machiuke-ai/internal/config"
-	"github.com/lets2009/machiuke-ai/internal/proc"
-	"github.com/lets2009/machiuke-ai/internal/state"
+	"github.com/lets2009/ai-desk-keeper/internal/config"
+	"github.com/lets2009/ai-desk-keeper/internal/proc"
+	"github.com/lets2009/ai-desk-keeper/internal/state"
 )
 
 const (
@@ -34,7 +34,7 @@ type Supervisor struct {
 	logger      *log.Logger
 }
 
-// New prepares `machiuke run`. It resolves agent binaries up front so a
+// New prepares `deskkeeper run`. It resolves agent binaries up front so a
 // missing CLI is reported clearly instead of as a restart loop.
 func New(cfg *config.Config, stateDir string, logger *log.Logger) (*Supervisor, error) {
 	s := &Supervisor{cfg: cfg, stateDir: stateDir, logger: logger}

@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/lets2009/machiuke-ai/internal/config"
-	"github.com/lets2009/machiuke-ai/internal/state"
+	"github.com/lets2009/ai-desk-keeper/internal/config"
+	"github.com/lets2009/ai-desk-keeper/internal/state"
 )
 
 // Manager starts and stops instances one by one. The desktop app uses it
-// directly; `machiuke run` uses it through Supervisor.Run.
+// directly; `deskkeeper run` uses it through Supervisor.Run.
 type Manager struct {
 	s       *Supervisor
 	mu      sync.Mutex
@@ -27,7 +27,7 @@ type handle struct {
 }
 
 // NewManager takes the state-dir lock. It fails if another supervisor
-// (for example the `machiuke run` service) already holds it.
+// (for example the `deskkeeper run` service) already holds it.
 func NewManager(stateDir string, logger *log.Logger) (*Manager, error) {
 	if err := os.MkdirAll(filepath.Join(stateDir, "logs"), 0o700); err != nil {
 		return nil, err

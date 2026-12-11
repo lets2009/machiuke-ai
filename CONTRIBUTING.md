@@ -4,7 +4,7 @@ Bug reports and pull requests are welcome.
 
 ## Before opening an issue
 
-Run `machiuke check`, `machiuke status` and `machiuke logs <name>` and include
+Run `deskkeeper check`, `deskkeeper status` and `deskkeeper logs <name>` and include
 the output (remove private paths and host names). See
 [docs/troubleshooting.md](docs/troubleshooting.md).
 
@@ -22,13 +22,13 @@ Code layout:
 
 | Path | What |
 |---|---|
-| `cmd/machiuke` | command-line interface |
+| `cmd/deskkeeper` | command-line interface |
 | `internal/config` | YAML config and validation |
 | `internal/supervisor` | per-agent runners (`claude.go`, `copilot*.go`, `agy.go`) and restart loop |
 | `internal/proc` | OS-specific process start/stop and locking |
 | `internal/service` | systemd / launchd / Task Scheduler definitions |
 | `internal/check` | read-only pre-flight checks |
-| `internal/state` | state file shared with `machiuke status` |
+| `internal/state` | state file shared with `deskkeeper status` |
 
 ## Adding an agent
 

@@ -1,5 +1,5 @@
 // Package service writes a per-user service definition that runs
-// `machiuke run` at login and restarts it: systemd (Linux), launchd (macOS),
+// `deskkeeper run` at login and restarts it: systemd (Linux), launchd (macOS),
 // Task Scheduler (Windows).
 package service
 
@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	systemdUnit = "machiuke.service"
-	launchdName = "dev.machiuke"
+	systemdUnit = "deskkeeper.service"
+	launchdName = "dev.deskkeeper"
 )
 
 // Result tells the user what was written and what to run next.
@@ -54,7 +54,7 @@ func installSystemd(exe, configPath, pathEnv string) (*Result, error) {
 		return nil, err
 	}
 	unit := fmt.Sprintf(`[Unit]
-Description=Machiuke AI - keep Remote Control hosts running
+Description=AI Desk Keeper - keep Remote Control hosts running
 After=network-online.target
 Wants=network-online.target
 
@@ -115,7 +115,7 @@ func installLaunchd(exe, configPath, pathEnv string) (*Result, error) {
 </dict>
 </plist>
 `, launchdName, esc(exe), esc(configPath), esc(pathEnv),
-		esc(filepath.Join(logDir, "machiuke.log")), esc(filepath.Join(logDir, "machiuke.log")))
+		esc(filepath.Join(logDir, "deskkeeper.log")), esc(filepath.Join(logDir, "deskkeeper.log")))
 	dir := filepath.Join(home, "Library", "LaunchAgents")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
@@ -138,10 +138,10 @@ func installTaskScheduler(exe, configPath, stateDir string) (*Result, error) {
 	}
 	esc := html.EscapeString
 	args := fmt.Sprintf(`--headless "%s" run --config "%s" --log "%s"`,
-		exe, configPath, filepath.Join(stateDir, "machiuke.log"))
+		exe, configPath, filepath.Join(stateDir, "deskkeeper.log"))
 	xml := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Machiuke AI - keep Remote Control hosts running</Description></RegistrationInfo>
+  <RegistrationInfo><Description>AI Desk Keeper - keep Remote Control hosts running</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>%s</UserId></LogonTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>%s</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings>
@@ -155,13 +155,13 @@ func installTaskScheduler(exe, configPath, stateDir string) (*Result, error) {
   <Actions Context="Author"><Exec><Command>conhost.exe</Command><Arguments>%s</Arguments></Exec></Actions>
 </Task>
 `, esc(currentUser()), esc(currentUser()), esc(args))
-	p := filepath.Join(stateDir, "machiuke-task.xml")
+	p := filepath.Join(stateDir, "deskkeeper-task.xml")
 	if err := os.WriteFile(p, utf16le(xml), 0o600); err != nil {
 		return nil, err
 	}
 	return &Result{Path: p, Next: []string{
-		fmt.Sprintf(`schtasks /Create /TN machiuke /XML "%s" /F`, p),
-		"schtasks /Run /TN machiuke",
+		fmt.Sprintf(`schtasks /Create /TN deskkeeper /XML "%s" /F`, p),
+		"schtasks /Run /TN deskkeeper",
 	}}, nil
 }
 

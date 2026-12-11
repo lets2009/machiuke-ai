@@ -1,17 +1,17 @@
-# Machiuke AI
+# AI Desk Keeper
 
-[日本語](README.ja.md) · [Docs](docs/) · [Releases](https://github.com/lets2009/machiuke-ai/releases)
+[日本語](README.ja.md) · [Docs](docs/) · [Releases](https://github.com/lets2009/ai-desk-keeper/releases)
 
-**Keep your AI coding agents reachable.** Machiuke AI (`machiuke`) runs and watches the
+**Keep your AI coding agents reachable.** AI Desk Keeper (`deskkeeper`) runs and watches the
 *Remote Control* hosts of AI coding CLIs on Windows, macOS and Linux, so
 you can drive them from the vendors' own apps — on your phone, in a browser, or
-in their desktop app.
+in their desktop app. It keeps your desk ready for the AI while you are away.
 
-> *Machiuke* (待ち受け) is Japanese for "standing by to receive".
+> Formerly *Machiuke AI* (up to v0.1).
 
-machiuke is a process supervisor. It does **not** talk to any AI service, does
+deskkeeper is a process supervisor. It does **not** talk to any AI service, does
 **not** handle your login, tokens or traffic, and does **not** modify the agent
-CLIs. You sign in to each CLI yourself; machiuke only starts the official
+CLIs. You sign in to each CLI yourself; deskkeeper only starts the official
 binary, restarts it when it exits, and tells you what is wrong.
 
 Not affiliated with Anthropic, GitHub, Google or any other vendor.
@@ -23,23 +23,23 @@ Not affiliated with Anthropic, GitHub, Google or any other vendor.
 
 ## Desktop app
 
-Machiuke AI is a normal desktop app: install it, open it from your
+AI Desk Keeper is a normal desktop app: install it, open it from your
 applications menu, add a project folder, pick the AI, and it keeps the host
 running. Closing the window keeps the hosts running in the tray / menu bar;
 quit from the tray menu to stop them.
 
 | OS | Download | Notes |
 |---|---|---|
-| macOS 13+ (Apple silicon and Intel) | `Machiuke-AI-<version>-macos-universal.dmg` | Not notarized yet: the first time, right-click the app → Open |
-| Windows 10/11 | `Machiuke-AI-<version>-windows-amd64-setup.exe` | Installer, no administrator rights needed (a portable `.zip` is also provided) |
-| Ubuntu 22.04+ / Debian 12+ | `machiuke-ai_<version>_amd64.deb` (or arm64) | `sudo apt install ./machiuke-ai_*.deb` |
+| macOS 13+ (Apple silicon and Intel) | `AI-Desk-Keeper-<version>-macos-universal.dmg` | Not notarized yet: the first time, right-click the app → Open |
+| Windows 10/11 | `AI-Desk-Keeper-<version>-windows-amd64-setup.exe` | Installer, no administrator rights needed (a portable `.zip` is also provided) |
+| Ubuntu 22.04+ / Debian 12+ | `ai-desk-keeper_<version>_amd64.deb` (or arm64) | `sudo apt install ./ai-desk-keeper_*.deb` |
 
-The same packages also contain the `machiuke` command for servers and
+The same packages also contain the `deskkeeper` command for servers and
 scripts. See [docs/app.md](docs/app.md).
 
 ## Supported agents
 
-| Agent | How machiuke runs it | Status |
+| Agent | How deskkeeper runs it | Status |
 |---|---|---|
 | Claude Code | `claude remote-control` per folder, restarted on exit | supported |
 | Antigravity CLI (`agy`) | makes sure `agy remote-control` daemon is running | supported (experimental) |
@@ -48,27 +48,27 @@ scripts. See [docs/app.md](docs/app.md).
 
 ## Command-line version
 
-For servers without a desktop. Download a binary from [Releases](https://github.com/lets2009/machiuke-ai/releases), or:
+For servers without a desktop. Download a binary from [Releases](https://github.com/lets2009/ai-desk-keeper/releases), or:
 
 ```sh
-go install github.com/lets2009/machiuke-ai/cmd/machiuke@latest
+go install github.com/lets2009/ai-desk-keeper/cmd/deskkeeper@latest
 ```
 
-The command is `machiuke`.
+The command is `deskkeeper`.
 
 ## Quick start
 
 ```sh
-machiuke init          # writes ~/.config/machiuke/config.yaml
-$EDITOR ~/.config/machiuke/config.yaml
-machiuke check         # CLIs found? signed in? folders trusted?
-machiuke run           # foreground; Ctrl-C stops every host
+deskkeeper init          # writes ~/.config/deskkeeper/config.yaml
+$EDITOR ~/.config/deskkeeper/config.yaml
+deskkeeper check         # CLIs found? signed in? folders trusted?
+deskkeeper run           # foreground; Ctrl-C stops every host
 ```
 
 Run it as a user service so it starts at login and survives crashes:
 
 ```sh
-machiuke service install
+deskkeeper service install
 ```
 
 It writes the service definition and prints the commands to enable it
@@ -76,15 +76,15 @@ It writes the service definition and prints the commands to enable it
 
 | OS | Service | Enable with |
 |---|---|---|
-| Linux | systemd user unit | `systemctl --user enable --now machiuke.service` (+ `loginctl enable-linger` on servers) |
-| macOS | LaunchAgent | `launchctl bootstrap gui/$UID ~/Library/LaunchAgents/dev.machiuke.plist` |
-| Windows | Task Scheduler (at logon, hidden console) | `schtasks /Create /TN machiuke /XML <file> /F` |
+| Linux | systemd user unit | `systemctl --user enable --now deskkeeper.service` (+ `loginctl enable-linger` on servers) |
+| macOS | LaunchAgent | `launchctl bootstrap gui/$UID ~/Library/LaunchAgents/dev.deskkeeper.plist` |
+| Windows | Task Scheduler (at logon, hidden console) | `schtasks /Create /TN deskkeeper /XML <file> /F` |
 
 Then:
 
 ```sh
-machiuke status
-machiuke logs <name>
+deskkeeper status
+deskkeeper logs <name>
 ```
 
 ## Configuration
@@ -110,7 +110,7 @@ instances:
 All keys: [docs/configuration.md](docs/configuration.md).
 
 Before the first run, do the one-time setup in each CLI yourself
-([docs/agents.md](docs/agents.md)). machiuke reads these settings to warn you,
+([docs/agents.md](docs/agents.md)). deskkeeper reads these settings to warn you,
 but never changes them:
 
 - Claude Code: run `claude` in the folder and accept the workspace trust dialog.
@@ -123,8 +123,8 @@ but never changes them:
 
 | | Linux / macOS | Windows |
 |---|---|---|
-| Config | `~/.config/machiuke/config.yaml` (`$XDG_CONFIG_HOME`) | `%AppData%\machiuke\config.yaml` |
-| State, logs | `~/.local/state/machiuke/` (`$XDG_STATE_HOME`) | `%LocalAppData%\machiuke\` |
+| Config | `~/.config/deskkeeper/config.yaml` (`$XDG_CONFIG_HOME`) | `%AppData%\deskkeeper\config.yaml` |
+| State, logs | `~/.local/state/deskkeeper/` (`$XDG_STATE_HOME`) | `%LocalAppData%\deskkeeper\` |
 
 ## Documentation
 
@@ -137,9 +137,9 @@ but never changes them:
 
 ## Terms of use
 
-You are responsible for following each vendor's terms. machiuke is designed to
+You are responsible for following each vendor's terms. deskkeeper is designed to
 stay inside them: every user signs in with their own account through the
-vendor's own CLI, the CLI binaries run unmodified, and machiuke never collects,
+vendor's own CLI, the CLI binaries run unmodified, and deskkeeper never collects,
 stores or relays credentials.
 
 ## License

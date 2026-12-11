@@ -7,7 +7,7 @@ const JA = (navigator.language || "").toLowerCase().startsWith("ja");
 const T = {
   add: ["＋ Add folder", "＋ フォルダを追加"],
   emptyTitle: ["No folders yet", "まだフォルダがありません"],
-  emptyText: ["Add a project folder and choose an AI. Machiuke AI keeps it ready so you can use it from your phone or browser.",
+  emptyText: ["Add a project folder and choose an AI. AI Desk Keeper keeps it ready so you can use it from your phone or browser.",
               "プロジェクトのフォルダを追加して、AI を選んでください。スマホやブラウザからいつでも使えるように待ち受けを続けます。"],
   autostart: ["Start at login", "パソコンの起動時に開始"],
   check: ["Check setup", "準備を点検"],
@@ -26,15 +26,15 @@ const T = {
   checkTitle: ["Setup check", "準備の点検"], checking: ["Checking…", "点検中…"],
   logsTitle: ["Logs: %s", "ログ：%s"], noLogs: ["No logs yet.", "まだログがありません。"],
   sessions: ["sessions", "セッション"], restarts: ["restarts", "再起動"], retry: ["retry in %s", "%s 後に再試行"],
-  readOnly: ["Another machiuke is running (for example the command-line service). This window only shows its status. Stop it to manage hosts here.",
-             "別の machiuke（コマンド版の常駐など）が動いています。この画面では状態を見るだけです。ここで操作するには、そちらを止めてください。"],
+  readOnly: ["Another deskkeeper is running (for example the command-line service). This window only shows its status. Stop it to manage hosts here.",
+             "別の deskkeeper（コマンド版の常駐など）が動いています。この画面では状態を見るだけです。ここで操作するには、そちらを止めてください。"],
   loadError: ["Could not read the configuration: %s", "設定ファイルを読めませんでした：%s"],
   noteClaude: ["Before the first start, open Claude Code once in this folder (use “Fix in terminal”), sign in and trust the folder.",
                "初めて使う前に、このフォルダで一度 Claude Code を開き（「ターミナルで直す」）、ログインとフォルダの信頼を済ませてください。"],
   noteCopilot: ["macOS/Linux only. Open copilot once in this folder, choose “Yes, and remember”, then in /environments turn on “Accept remote connections” and “Allow creating new sessions”.",
                 "macOS・Linux のみ。このフォルダで一度 copilot を開いて「Yes, and remember」を選び、/environments で「Accept remote connections」と「Allow creating new sessions」を On にしてください。"],
-  noteAgy: ["agy runs its own background service; Machiuke AI starts it when it is not running.",
-            "agy は自分で常駐します。止まっていれば Machiuke AI が起動します。"],
+  noteAgy: ["agy runs its own background service; AI Desk Keeper starts it when it is not running.",
+            "agy は自分で常駐します。止まっていれば AI Desk Keeper が起動します。"],
 };
 const t = (k, ...a) => { let s = (T[k] || [k, k])[JA ? 1 : 0]; a.forEach(v => { s = s.replace("%s", v); }); return s; };
 
@@ -66,7 +66,7 @@ const HINTS_JA = [
   [/^signed in through GitHub CLI.*/, "GitHub CLI（gh）でログイン済み"],
   [/^sign-in not confirmed.*/, "ログインを確認できませんでした。求められたら copilot login を実行してください"],
   [/^remote-control daemon: running$/, "遠隔操作の常駐：動作中"],
-  [/^remote-control daemon: (.+) \(machiuke run will start it\)$/, "遠隔操作の常駐：$1（Machiuke AI が起動します）"],
+  [/^remote-control daemon: (.+) \(deskkeeper run will start it\)$/, "遠隔操作の常駐：$1（AI Desk Keeper が起動します）"],
   [/^`(\w+)` not found in PATH.*/, "$1 が見つかりません。インストールしてください"],
   [/run `claude` once in (.+) and accept the workspace trust dialog/, "$1 で一度 Claude Code を開き、フォルダを信頼してください（「ターミナルで直す」）"],
   [/sign in to Claude Code.*/, "Claude Code にログインしていません。「ターミナルで直す」を押し、開いた窓で /login してください"],

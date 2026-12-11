@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lets2009/machiuke-ai/internal/config"
-	"github.com/lets2009/machiuke-ai/internal/supervisor"
+	"github.com/lets2009/ai-desk-keeper/internal/config"
+	"github.com/lets2009/ai-desk-keeper/internal/supervisor"
 )
 
 // Item is one line of the report.
@@ -112,7 +112,7 @@ func Items(ctx context.Context, cfg *config.Config) []Item {
 			case status == "running":
 				ok("remote-control daemon: running")
 			default:
-				note("remote-control daemon: %s (machiuke run will start it)", status)
+				note("remote-control daemon: %s (deskkeeper run will start it)", status)
 			}
 		}
 	}

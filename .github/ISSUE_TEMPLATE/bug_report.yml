@@ -20,7 +20,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: Output of `machiuke version` and the agent CLI's `--version`
+      description: Output of `deskkeeper version` and the agent CLI's `--version`
     validations:
       required: true
   - type: textarea
@@ -32,11 +32,11 @@ body:
   - type: textarea
     id: check
     attributes:
-      label: Output of `machiuke check` and `machiuke status`
+      label: Output of `deskkeeper check` and `deskkeeper status`
       description: Remove private paths and host names.
       render: text
   - type: textarea
     id: logs
     attributes:
-      label: Relevant part of `machiuke logs <name>`
+      label: Relevant part of `deskkeeper logs <name>`
       render: text

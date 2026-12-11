@@ -2,16 +2,16 @@
 
 [日本語](ja/agents.md)
 
-machiuke only starts the official CLIs. Do this one-time setup yourself, in a
-normal terminal, as the same OS user that will run machiuke. Then run
-`machiuke check`.
+deskkeeper only starts the official CLIs. Do this one-time setup yourself, in a
+normal terminal, as the same OS user that will run deskkeeper. Then run
+`deskkeeper check`.
 
 ## Claude Code
 
 Requirements: Claude Code installed and signed in with a claude.ai
 subscription (Remote Control is not available with API-key sign-in).
 
-1. Sign in: run `claude` and use `/login`. `machiuke check` shows the sign-in
+1. Sign in: run `claude` and use `/login`. `deskkeeper check` shows the sign-in
    method and when the login expires.
 2. Trust each folder: run `claude` once in every `dir` you configure and
    accept the workspace trust dialog. A folder inside an already trusted
@@ -22,14 +22,14 @@ subscription (Remote Control is not available with API-key sign-in).
      agent: claude
      dir: ~/projects/app
    ```
-4. `machiuke run`, then open <https://claude.ai/code> or the Claude mobile app
+4. `deskkeeper run`, then open <https://claude.ai/code> or the Claude mobile app
    and pick the host named `my-laptop`.
 
 Notes
 
 - One host per folder. Two instances with the same `dir` are rejected.
-- `machiuke status` shows sessions in use / capacity (for example `2/8`).
-- When the host stops, its sessions stop too. machiuke restarts the host;
+- `deskkeeper status` shows sessions in use / capacity (for example `2/8`).
+- When the host stops, its sessions stop too. deskkeeper restarts the host;
   `claude remote-control --continue` style reattaching is not used, new
   sessions start fresh.
 
@@ -37,12 +37,12 @@ Notes
 
 Requirements: Copilot CLI installed, a Copilot plan, and remote control
 allowed for your account/organization. Remote control only works for an
-interactive session, so machiuke runs `copilot` inside a pseudo-terminal.
+interactive session, so deskkeeper runs `copilot` inside a pseudo-terminal.
 
 1. Sign in: `copilot login` (or a `COPILOT_GITHUB_TOKEN` / `GH_TOKEN`
    environment variable, or a signed-in `gh`).
 2. Run `copilot` in the folder and choose **"Yes, and remember this folder"**.
-   machiuke stops the instance and tells you if the trust question appears.
+   deskkeeper stops the instance and tells you if the trust question appears.
 3. In the same session open `/environments`, switch to **Incoming
    connections** and turn on:
    - **Accept remote connections**
@@ -53,23 +53,23 @@ interactive session, so machiuke runs `copilot` inside a pseudo-terminal.
      agent: copilot
      dir: ~/projects/app
    ```
-5. `machiuke run`, then open github.com (Agents / Recent agent sessions) or
+5. `deskkeeper run`, then open github.com (Agents / Recent agent sessions) or
    GitHub Mobile.
 
 If Copilot reports *"GitHub environment hosting is disabled by remote-control
 policy"*, remote control is not allowed for your account or organization.
 Check your Copilot settings on github.com (an organization admin may need to
-allow session storage / remote control). machiuke cannot change this.
+allow session storage / remote control). deskkeeper cannot change this.
 
 ## Antigravity CLI (agy, experimental)
 
-agy runs its own remote-control daemon. machiuke checks it every minute and
+agy runs its own remote-control daemon. deskkeeper checks it every minute and
 runs `agy remote-control start --name <name>` when it is not running.
 
 1. Install agy and sign in.
 2. Run `agy remote-control start` once by hand to see whether it needs
    anything (sign-in, permissions), then `agy remote-control stop` if you
-   want machiuke to manage it.
+   want deskkeeper to manage it.
 3. Add an instance:
    ```yaml
    - name: my-laptop-agy
@@ -87,6 +87,6 @@ runs `agy remote-control start --name <name>` when it is not running.
 ## Terms
 
 Each user signs in with their own account through the vendor's own CLI, and
-the CLI binaries run unmodified. machiuke never reads, stores or relays
+the CLI binaries run unmodified. deskkeeper never reads, stores or relays
 credentials or session traffic. You remain responsible for following each
 vendor's terms.

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lets2009/machiuke-ai/internal/config"
-	"github.com/lets2009/machiuke-ai/internal/state"
+	"github.com/lets2009/ai-desk-keeper/internal/config"
+	"github.com/lets2009/ai-desk-keeper/internal/state"
 )
 
 const agyPollInterval = time.Minute
@@ -29,7 +29,7 @@ func AgyStatus(ctx context.Context, bin string) (status, raw string, err error) 
 }
 
 // runAgy makes sure the agy remote-control daemon is running. agy manages its
-// own daemon, so machiuke only checks and starts it; it does not stop it.
+// own daemon, so deskkeeper only checks and starts it; it does not stop it.
 func (s *Supervisor) runAgy(ctx context.Context, in config.Instance) {
 	bo := newBackoff()
 	for {

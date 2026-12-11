@@ -5,12 +5,12 @@
 Start with:
 
 ```sh
-machiuke check          # prerequisites
-machiuke status         # what the supervisor sees now
-machiuke logs <name>    # recent output of one instance (-n 100 for more)
+deskkeeper check          # prerequisites
+deskkeeper status         # what the supervisor sees now
+deskkeeper logs <name>    # recent output of one instance (-n 100 for more)
 ```
 
-## `machiuke check` reports NG
+## `deskkeeper check` reports NG
 
 | Message | Fix |
 |---|---|
@@ -25,7 +25,7 @@ machiuke logs <name>    # recent output of one instance (-n 100 for more)
 
 Lines marked `--` are notes, not failures.
 
-## `machiuke status` columns
+## `deskkeeper status` columns
 
 | STATUS | Meaning |
 |---|---|
@@ -44,13 +44,13 @@ unexpected exits since the supervisor started.
 
 ## Common problems
 
-**The host does not appear in the app.** Check `machiuke status`. If it is
+**The host does not appear in the app.** Check `deskkeeper status`. If it is
 `connected`, sign in to the app with the same account as the CLI.
 
-**"supervisor: NOT running".** Start `machiuke run`, or check the service
+**"supervisor: NOT running".** Start `deskkeeper run`, or check the service
 (see [service.md](service.md)).
 
-**"another `machiuke run` is already running".** Only one supervisor per user
+**"another `deskkeeper run` is already running".** Only one supervisor per user
 and state directory. Stop the other one (for example the service) first.
 
 **Same folder used twice.** Claude Code allows one Remote Control host per
@@ -60,14 +60,14 @@ folder; use a git worktree for a second host.
 for your GitHub account or organization; see [agents.md](agents.md#github-copilot-cli-macos--linux-experimental).
 
 **Works in a terminal but not as a service.** The service has a different
-`PATH` or environment. Re-run `machiuke service install` from a shell where the
+`PATH` or environment. Re-run `deskkeeper service install` from a shell where the
 CLIs work, or set the `*_path` keys.
 
 **Login expired.** Hosts stop with a sign-in error and are retried every 5
-minutes. Sign in again in a terminal; machiuke picks it up on the next retry.
+minutes. Sign in again in a terminal; deskkeeper picks it up on the next retry.
 
 ## Reporting a bug
 
-Open an issue with your OS, `machiuke version`, the agent CLI version, the
-output of `machiuke check` and `machiuke status`, and the relevant part of
-`machiuke logs <name>`. Remove anything private (paths, host names) first.
+Open an issue with your OS, `deskkeeper version`, the agent CLI version, the
+output of `deskkeeper check` and `deskkeeper status`, and the relevant part of
+`deskkeeper logs <name>`. Remove anything private (paths, host names) first.

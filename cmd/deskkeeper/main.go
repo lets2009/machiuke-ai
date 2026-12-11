@@ -1,4 +1,4 @@
-// Machiuke AI (command: machiuke) keeps AI coding agents' Remote Control hosts running on your
+// AI Desk Keeper (command: deskkeeper) keeps AI coding agents' Remote Control hosts running on your
 // machine, so you can drive them from the vendors' own apps.
 package main
 
@@ -17,26 +17,26 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/lets2009/machiuke-ai/internal/check"
-	"github.com/lets2009/machiuke-ai/internal/config"
-	"github.com/lets2009/machiuke-ai/internal/proc"
-	"github.com/lets2009/machiuke-ai/internal/service"
-	"github.com/lets2009/machiuke-ai/internal/state"
-	"github.com/lets2009/machiuke-ai/internal/supervisor"
+	"github.com/lets2009/ai-desk-keeper/internal/check"
+	"github.com/lets2009/ai-desk-keeper/internal/config"
+	"github.com/lets2009/ai-desk-keeper/internal/proc"
+	"github.com/lets2009/ai-desk-keeper/internal/service"
+	"github.com/lets2009/ai-desk-keeper/internal/state"
+	"github.com/lets2009/ai-desk-keeper/internal/supervisor"
 )
 
 var version = "0.1.0-dev"
 
-const usage = `Machiuke AI (machiuke) - keep Remote Control hosts running
+const usage = `AI Desk Keeper (deskkeeper) - keep Remote Control hosts running
 
 Usage:
-  machiuke init                 write a sample config
-  machiuke check                check CLIs, sign-in and folders
-  machiuke run                  supervise all instances (foreground)
-  machiuke status               show what the supervisor is doing
-  machiuke logs <name>          print the last lines of an instance log
-  machiuke service install      write a user service (systemd / launchd / Task Scheduler)
-  machiuke version
+  deskkeeper init                 write a sample config
+  deskkeeper check                check CLIs, sign-in and folders
+  deskkeeper run                  supervise all instances (foreground)
+  deskkeeper status               show what the supervisor is doing
+  deskkeeper logs <name>          print the last lines of an instance log
+  deskkeeper service install      write a user service (systemd / launchd / Task Scheduler)
+  deskkeeper version
 
 Common flags:
   --config <path>   config file (default %s)
@@ -48,6 +48,11 @@ func main() {
 		os.Exit(2)
 	}
 	cmd, args := os.Args[1], os.Args[2:]
+	if moved, err := config.MigrateLegacy(); moved {
+		fmt.Fprintf(os.Stderr, "copied settings from the old name (machiuke) to %s\n", config.DefaultPath())
+	} else if err != nil {
+		fmt.Fprintln(os.Stderr, "deskkeeper: could not copy old settings:", err)
+	}
 	var err error
 	code := 0
 	switch cmd {
@@ -64,7 +69,7 @@ func main() {
 	case "service":
 		err = cmdService(args)
 	case "version", "--version", "-v":
-		fmt.Println("Machiuke AI (machiuke)", version)
+		fmt.Println("AI Desk Keeper (deskkeeper)", version)
 	case "help", "--help", "-h":
 		fmt.Printf(usage, config.DefaultPath())
 	default:
@@ -73,7 +78,7 @@ func main() {
 		os.Exit(2)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "machiuke:", err)
+		fmt.Fprintln(os.Stderr, "deskkeeper:", err)
 		os.Exit(1)
 	}
 	os.Exit(code)
@@ -99,7 +104,7 @@ func cmdInit(args []string) error {
 	if err := os.WriteFile(*cfgPath, []byte(config.Sample), 0o600); err != nil {
 		return err
 	}
-	fmt.Printf("wrote %s\nedit it, then run `machiuke check`\n", *cfgPath)
+	fmt.Printf("wrote %s\nedit it, then run `deskkeeper check`\n", *cfgPath)
 	return nil
 }
 
@@ -140,7 +145,7 @@ func cmdRun(args []string) error {
 		defer f.Close()
 		out = io.MultiWriter(os.Stderr, f)
 	}
-	logger := log.New(out, "machiuke ", log.LstdFlags)
+	logger := log.New(out, "deskkeeper ", log.LstdFlags)
 	sup, err := supervisor.New(cfg, config.StateDir(), logger)
 	if err != nil {
 		return err
@@ -157,7 +162,7 @@ func cmdStatus(args []string) error {
 	f, err := state.Read(config.StateDir())
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return errors.New("no state yet: is `machiuke run` running?")
+			return errors.New("no state yet: is `deskkeeper run` running?")
 		}
 		return err
 	}
@@ -198,7 +203,7 @@ func cmdLogs(args []string) error {
 	n := fs.Int("n", 40, "number of lines")
 	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
-		return errors.New("usage: machiuke logs [-n 40] <name>")
+		return errors.New("usage: deskkeeper logs [-n 40] <name>")
 	}
 	b, err := os.ReadFile(supervisor.LogPath(config.StateDir(), fs.Arg(0)))
 	if err != nil {
@@ -214,7 +219,7 @@ func cmdLogs(args []string) error {
 
 func cmdService(args []string) error {
 	if len(args) < 1 || args[0] != "install" {
-		return errors.New("usage: machiuke service install [--config path]")
+		return errors.New("usage: deskkeeper service install [--config path]")
 	}
 	fs, cfgPath := flags("service", args[1:])
 	_ = fs.Parse(args[1:])

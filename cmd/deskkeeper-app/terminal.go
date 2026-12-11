@@ -11,7 +11,7 @@ import (
 
 // openTerminal opens a terminal window in dir running the agent's CLI, so
 // the user can do the one-time setup (sign-in, trusting the folder)
-// themselves. machiuke never does it for them.
+// themselves. deskkeeper never does it for them.
 func openTerminal(dir, bin string) error {
 	switch runtime.GOOS {
 	case "darwin":
@@ -22,7 +22,7 @@ end tell`, dir, bin)
 		return exec.Command("osascript", "-e", script).Run()
 	case "windows":
 		// start "<title>" /D <dir> cmd /k <bin>
-		return exec.Command("cmd", "/c", "start", "Machiuke AI", "/D", dir, "cmd", "/k", bin).Start()
+		return exec.Command("cmd", "/c", "start", "AI Desk Keeper", "/D", dir, "cmd", "/k", bin).Start()
 	default:
 		shell := os.Getenv("SHELL")
 		if shell == "" {

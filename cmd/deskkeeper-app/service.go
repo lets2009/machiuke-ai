@@ -14,11 +14,11 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/lets2009/machiuke-ai/internal/check"
-	"github.com/lets2009/machiuke-ai/internal/config"
-	"github.com/lets2009/machiuke-ai/internal/proc"
-	"github.com/lets2009/machiuke-ai/internal/state"
-	"github.com/lets2009/machiuke-ai/internal/supervisor"
+	"github.com/lets2009/ai-desk-keeper/internal/check"
+	"github.com/lets2009/ai-desk-keeper/internal/config"
+	"github.com/lets2009/ai-desk-keeper/internal/proc"
+	"github.com/lets2009/ai-desk-keeper/internal/state"
+	"github.com/lets2009/ai-desk-keeper/internal/supervisor"
 )
 
 // AppService is called from the window (frontend/app.js).
@@ -334,8 +334,8 @@ func (s *AppService) writable() error {
 	defer s.mu.Unlock()
 	if s.mgr == nil {
 		return errors.New(tr(
-			"another machiuke (probably the command-line service) is running; stop it to manage hosts here",
-			"別の machiuke（コマンド版の常駐など）が動いています。止めるとここで操作できます"))
+			"another deskkeeper (probably the command-line service) is running; stop it to manage hosts here",
+			"別の deskkeeper（コマンド版の常駐など）が動いています。止めるとここで操作できます"))
 	}
 	return nil
 }

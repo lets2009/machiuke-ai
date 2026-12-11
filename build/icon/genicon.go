@@ -1,7 +1,7 @@
 //go:build ignore
 
-// genicon draws the Machiuke AI icon ("((•))", standing by to receive) and writes PNGs, a Windows .ico and tray icons.
-// Run: go run build/icon/genicon.go build/icon && cp build/icon/tray-*.png build/icon/appicon.png cmd/machiuke-app/icons/
+// genicon draws the AI Desk Keeper icon ("((•))", standing by to receive) and writes PNGs, a Windows .ico and tray icons.
+// Run: go run build/icon/genicon.go build/icon && cp build/icon/tray-*.png build/icon/appicon.png cmd/deskkeeper-app/icons/
 package main
 
 import (

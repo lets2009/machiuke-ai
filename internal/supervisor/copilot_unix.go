@@ -12,9 +12,9 @@ import (
 
 	"github.com/creack/pty"
 
-	"github.com/lets2009/machiuke-ai/internal/config"
-	"github.com/lets2009/machiuke-ai/internal/proc"
-	"github.com/lets2009/machiuke-ai/internal/state"
+	"github.com/lets2009/ai-desk-keeper/internal/config"
+	"github.com/lets2009/ai-desk-keeper/internal/proc"
+	"github.com/lets2009/ai-desk-keeper/internal/state"
 )
 
 // copilotOnce runs the Copilot CLI once inside a pseudo-terminal.
@@ -98,7 +98,7 @@ func (s *Supervisor) copilotOnce(ctx context.Context, in config.Instance) (fatal
 			st.Hint = hint
 		})
 		proc.Stop(pid, waitErr)
-		exit = "stopped by machiuke (needs your action)"
+		exit = "stopped by deskkeeper (needs your action)"
 		fatal = true
 	case <-ctx.Done():
 		proc.Stop(pid, waitErr)
