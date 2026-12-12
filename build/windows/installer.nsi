@@ -1,5 +1,7 @@
-; AI Desk Keeper installer (per-user, no administrator rights needed).
+﻿; AI Desk Keeper installer (per-user, no administrator rights needed).
 ; Build: makensis /DVERSION=0.2.0 /DARCH=amd64 /DSRC=<dir with exes> /DOUT=<setup.exe> /DICON=<appicon.ico> installer.nsi
+; Saved as UTF-8 with BOM: without it makensis reads the Japanese strings in the
+; system code page and they turn into mojibake.
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
